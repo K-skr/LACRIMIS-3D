@@ -253,7 +253,7 @@ MonoBehaviour:
   IgnoreTimeScale: 0
   WorldUpOverride: {fileID: 0}
   ChannelMask: -1
-  UpdateMethod: 2
+  UpdateMethod: 1
   BlendUpdateMethod: 1
   LensModeOverride:
     Enabled: 0
@@ -377,10 +377,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineThirdPersonFollow
   Damping: {x: 0, y: 0, z: 0}
-  ShoulderOffset: {x: 0.5, y: 0, z: 0}
+  ShoulderOffset: {x: 0, y: 0, z: 0}
   VerticalArmLength: 1.5
   CameraSide: 1
-  CameraDistance: 4
+  CameraDistance: 3.3
   AvoidObstacles:
     Enabled: 0
     CollisionFilter:
@@ -696,6 +696,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 439005679}
+  - component: {fileID: 439005680}
   m_Layer: 0
   m_Name: CameraTarget
   m_TagString: Untagged
@@ -712,12 +713,36 @@ Transform:
   m_GameObject: {fileID: 439005678}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.045990564, z: 0.0000000018626451, w: 0.9989419}
-  m_LocalPosition: {x: -0.080000006, y: -0.33999968, z: 2.74}
+  m_LocalPosition: {x: 0, y: -0.33999968, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1909801642}
   m_LocalEulerAnglesHint: {x: 0, y: 5.272, z: 0}
+--- !u!114 &439005680
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 439005678}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1f1c1f22f6b39c42a3343cf0a6ffd6b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Camerapivotscript
+  player: {fileID: 1909801642}
+  targetHeightOffset: -0.33999968
+  automaticFollowRotationSpeed: 360
+  rotationDamping: 0.5
+  recenterDelay: 0.5
+  recenterSpeed: 540
+  mouseSensitivity: 0.15
+  gamepadLookSpeed: 150
+  gamepadDeadZone: 0.15
+  minimumPitch: -30
+  maximumPitch: 65
+  invertY: 0
 --- !u!1001 &497112405
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1230,6 +1255,10 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   cameraTransform: {fileID: 330585553}
+  cameraOrbit: {fileID: 439005680}
+  landingRecoveryDuration: 0.15
+  minimumLandingAirTime: 0.1
+  minimumLandingFallSpeed: 2
 --- !u!143 &1909801644
 CharacterController:
   m_ObjectHideFlags: 0
