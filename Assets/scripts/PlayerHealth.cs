@@ -1,12 +1,20 @@
+using System;
 using UnityEngine;
 
-// Minimal health so enemies have something to hit. Logs instead of driving UI for now.
+// Player hit points. UI and other systems listen to the events rather than polling.
 public class PlayerHealth : MonoBehaviour
 {
     [Min(1f)] public float maxHealth = 100f;
     [SerializeField] private float currentHealth;
 
+    // (current, max)
+    public event Action<float, float> HealthChanged;
+    // Amount of damage taken
+    public event Action<float> Damaged;
+    public event Action Died;
+
     public float CurrentHealth => currentHealth;
+    public float MaxHealth => maxHealth;
     public bool IsDead => currentHealth <= 0f;
 
     void Awake()
@@ -20,8 +28,19 @@ public class PlayerHealth : MonoBehaviour
             return;
 
         currentHealth = Mathf.Max(0f, currentHealth - amount);
-        Debug.Log($"Player took {amount} damage ({currentHealth}/{maxHealth})");
+        Damaged?.Invoke(amount);
+        HealthChanged?.Invoke(currentHealth, maxHealth);
+
         if (IsDead)
-            Debug.Log("Player defeated");
+            Died?.Invoke();
+    }
+
+    public void Heal(float amount)
+    {
+        if (IsDead || amount <= 0f)
+            return;
+
+        currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
+        HealthChanged?.Invoke(currentHealth, maxHealth);
     }
 }

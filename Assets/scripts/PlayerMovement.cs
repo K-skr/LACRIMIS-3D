@@ -70,11 +70,13 @@ public class PlayerMovement : MonoBehaviour
 
     private CharacterController controller;
     private Animator animator;
+    private PlayerHealth health;
 
     void Awake()
     {
         controller = GetComponent<CharacterController>();
         animator = GetComponentInChildren<Animator>();
+        health = GetComponent<PlayerHealth>();
 
         // FIX: Prevent null reference if Main Camera is missing
         if (cameraTransform == null && Camera.main != null)
@@ -119,8 +121,10 @@ public class PlayerMovement : MonoBehaviour
             bufferedJumpReady = false;
         }
 
-        bool jumpPressed = Keyboard.current.spaceKey.wasPressedThisFrame;
-        bool jumpHeld = Keyboard.current.spaceKey.isPressed;
+        // A dead player ignores input but keeps gravity, so it never hangs in the air.
+        bool dead = health != null && health.IsDead;
+        bool jumpPressed = !dead && Keyboard.current.spaceKey.wasPressedThisFrame;
+        bool jumpHeld = !dead && Keyboard.current.spaceKey.isPressed;
         if (jumpPressed)
             jumpBufferTimeRemaining = Mathf.Max(0f, jumpBufferTime);
 
@@ -143,7 +147,7 @@ public class PlayerMovement : MonoBehaviour
         if (Keyboard.current.aKey.isPressed) input.x -= 1;
         if (Keyboard.current.dKey.isPressed) input.x += 1;
 
-        input = input.normalized;
+        input = dead ? Vector2.zero : input.normalized;
 
         Vector3 forward = cameraTransform.forward;
         Vector3 right = cameraTransform.right;
