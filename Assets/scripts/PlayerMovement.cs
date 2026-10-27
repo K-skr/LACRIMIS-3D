@@ -8,9 +8,22 @@ public class PlayerMovement : MonoBehaviour
     [Header("Movement")]
     public float moveSpeed = 5f;
     public float rotationSpeed = 10f;
+    [Tooltip("Face the camera's forward direction while moving, so A/D sidestep instead of turning.")]
+    public bool strafeMovement = true;
+    [Tooltip("How quickly horizontal speed builds toward the input direction (m/s²).")]
+    [Min(0f)] public float acceleration = 40f;
+    [Tooltip("How quickly horizontal speed falls away when input is released (m/s²).")]
+    [Min(0f)] public float deceleration = 50f;
+    [Tooltip("Fraction of acceleration and deceleration available while airborne.")]
+    [Range(0f, 1f)] public float airControl = 0.6f;
+
+    private Vector3 horizontalVelocity;
 
     [Header("Gravity")]
-    public float gravity = -9.81f;
+    public float gravity = -25f;
+    [Tooltip("Gravity multiplier while falling. Above 1 makes jumps rise slower than they fall.")]
+    [Min(1f)] public float fallGravityMultiplier = 1.6f;
+    [Min(0f)] public float maxFallSpeed = 30f;
     private float verticalVelocity = 0f;
 
     [Header("Jump")]
@@ -30,6 +43,8 @@ public class PlayerMovement : MonoBehaviour
 
     [Header("Landing Recovery")]
     [Min(0f)] public float landingRecoveryDuration = 0.15f;
+    [Tooltip("Fraction of move speed allowed during landing recovery. 0 stops the player.")]
+    [Range(0f, 1f)] public float landingMoveMultiplier = 0.4f;
     [Min(0f)] public float minimumLandingAirTime = 0.1f;
     [Min(0f)] public float minimumLandingFallSpeed = 2f;
 
@@ -80,6 +95,7 @@ public class PlayerMovement : MonoBehaviour
         airborneTime = 0f;
         maximumFallSpeed = 0f;
         hadMovementInput = false;
+        horizontalVelocity = Vector3.zero;
     }
 
     void Update()
@@ -108,12 +124,15 @@ public class PlayerMovement : MonoBehaviour
         if (jumpPressed)
             jumpBufferTimeRemaining = Mathf.Max(0f, jumpBufferTime);
 
-        isGrounded = verticalVelocity <= 0f && Physics.Raycast(
+        // The centre ray misses when only the capsule edge rests on a ledge, so
+        // last frame's controller contact also counts. Otherwise gravity would
+        // keep building while standing there.
+        isGrounded = verticalVelocity <= 0f && (wasGroundedAfterMove || Physics.Raycast(
             groundCheck.position,
             Vector3.down,
             groundCheckDistance,
             groundMask
-        );
+        ));
 
         bool recoveringFromLanding = landingRecoveryRemaining > 0f;
 
@@ -149,18 +168,29 @@ public class PlayerMovement : MonoBehaviour
         right.Normalize();
 
         Vector3 move = forward * input.y + right * input.x;
-        if (recoveringFromLanding)
-            move = Vector3.zero;
+
+        // Landing recovery slows the player rather than freezing them.
+        float speedScale = recoveringFromLanding ? landingMoveMultiplier : 1f;
+        Vector3 targetVelocity = move * moveSpeed * speedScale;
+        float rate = move.sqrMagnitude > 0f ? acceleration : deceleration;
+        if (!wasGroundedAfterMove)
+            rate *= airControl;
+        horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, rate * deltaTime);
 
         // Gravity
         if (isGrounded)
         {
-            if (verticalVelocity < 0)
+            // Include zero: the ground ray reaches below the capsule, so a player
+            // spawned or stalled slightly above the floor must still be pressed down
+            // or it hovers with no gravity applied.
+            if (verticalVelocity <= 0f)
                 verticalVelocity = -2f;
         }
         else
         {
-            verticalVelocity += gravity * Time.deltaTime;
+            float gravityScale = verticalVelocity <= 0f ? fallGravityMultiplier : 1f;
+            verticalVelocity += gravity * gravityScale * deltaTime;
+            verticalVelocity = Mathf.Max(verticalVelocity, -maxFallSpeed);
         }
 
         // The ray above still controls gravity. Only confirmed Move contact can
@@ -191,10 +221,17 @@ public class PlayerMovement : MonoBehaviour
             jumpCutAvailable = false;
 
         // Movement
-        Vector3 velocity = move * moveSpeed;
+        Vector3 velocity = horizontalVelocity;
         velocity.y = verticalVelocity;
 
-        controller.Move(velocity * Time.deltaTime);
+        CollisionFlags collisions = controller.Move(velocity * Time.deltaTime);
+
+        // Hitting a ceiling ends the rise instead of pinning the player there.
+        if ((collisions & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
+        {
+            verticalVelocity = 0f;
+            jumpCutAvailable = false;
+        }
 
         // Use this move's contact, not the ground ray's anticipation of a landing.
         bool groundedAfterMove = verticalVelocity <= 0f && controller.isGrounded;
@@ -226,9 +263,10 @@ public class PlayerMovement : MonoBehaviour
         }
 
         // Rotate toward movement
-        if (move.sqrMagnitude > 0.01f)
+        Vector3 facing = strafeMovement ? forward : move;
+        if (move.sqrMagnitude > 0.01f && facing.sqrMagnitude > 0.01f)
         {
-            Quaternion targetRotation = Quaternion.LookRotation(move);
+            Quaternion targetRotation = Quaternion.LookRotation(facing);
 
             transform.rotation = Quaternion.Slerp(
                 transform.rotation,
@@ -241,8 +279,13 @@ public class PlayerMovement : MonoBehaviour
         // FIX: Prevent errors if Animator is missing
         if (animator != null)
         {
-            animator.SetFloat("Horizontal", input.x, 0.1f, Time.deltaTime);
-            animator.SetFloat("Vertical", input.y, 0.1f, Time.deltaTime);
+            // The player turns to face its movement, so the blend tree needs the
+            // direction relative to the character, not the raw keys. Raw keys
+            // played strafe and backpedal clips while the body faced the way it walked.
+            Vector3 localMove = transform.InverseTransformDirection(horizontalVelocity) / Mathf.Max(moveSpeed, 0.01f);
+            animator.SetFloat("Horizontal", localMove.x, 0.1f, Time.deltaTime);
+            animator.SetFloat("Vertical", localMove.z, 0.1f, Time.deltaTime);
+            animator.SetFloat("Speed", horizontalVelocity.magnitude / Mathf.Max(moveSpeed, 0.01f));
             animator.SetBool("Grounded", groundedAfterMove);
             animator.SetFloat("VerticalVelocity", verticalVelocity);
         }

@@ -310,7 +310,7 @@ Transform:
   m_GameObject: {fileID: 361526524}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.268, z: -0.046}
+  m_LocalPosition: {x: 0, y: -0.15309753, z: -0.046}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -441,8 +441,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 386037389}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.14414214, y: -0.016001094, z: 0.0023310834, w: 0.9894249}
-  m_LocalPosition: {x: 0.050349653, y: 1.9300003, z: -1.2890208}
+  m_LocalRotation: {x: 0.17331944, y: 0.04529304, z: -0.007979502, w: 0.9837913}
+  m_LocalPosition: {x: -0.30321655, y: 1.9300003, z: -3.28604}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -729,10 +729,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b1f1c1f22f6b39c42a3343cf0a6ffd6b, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Camerapivotscript
   player: {fileID: 1909801642}
   targetHeightOffset: -0.33999968
+  autoFollow: 0
   automaticFollowRotationSpeed: 360
   rotationDamping: 0.5
   recenterDelay: 0.5
@@ -1247,8 +1248,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   moveSpeed: 5
   rotationSpeed: 5
-  gravity: -9.81
+  strafeMovement: 1
+  acceleration: 40
+  deceleration: 50
+  airControl: 0.6
+  gravity: -25
+  fallGravityMultiplier: 1.6
+  maxFallSpeed: 30
   jumpHeight: 1.5
+  coyoteTime: 0.12
+  jumpBufferTime: 0.15
+  jumpCutMultiplier: 0.5
+  landingRecoveryDuration: 0.15
+  landingMoveMultiplier: 0.4
+  minimumLandingAirTime: 0.1
+  minimumLandingFallSpeed: 2
   groundCheck: {fileID: 361526525}
   groundCheckDistance: 0.2
   groundMask:
@@ -1256,9 +1270,6 @@ MonoBehaviour:
     m_Bits: 64
   cameraTransform: {fileID: 330585553}
   cameraOrbit: {fileID: 439005680}
-  landingRecoveryDuration: 0.15
-  minimumLandingAirTime: 0.1
-  minimumLandingFallSpeed: 2
 --- !u!143 &1909801644
 CharacterController:
   m_ObjectHideFlags: 0
@@ -1281,9 +1292,9 @@ CharacterController:
   m_Radius: 0.3
   m_SlopeLimit: 45
   m_StepOffset: 0.3
-  m_SkinWidth: 0.08
+  m_SkinWidth: 0.03
   m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: 0.25, z: 0}
+  m_Center: {x: 0, y: 0.32690248, z: 0}
 --- !u!1 &2132493761
 GameObject:
   m_ObjectHideFlags: 0
@@ -1414,7 +1425,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9066113101078950176, guid: 311b8993b8836eb4c9f9cbe6461ad08b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.050349653
+      value: -0.30321655
       objectReference: {fileID: 0}
     - target: {fileID: 9066113101078950176, guid: 311b8993b8836eb4c9f9cbe6461ad08b, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1422,23 +1433,23 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9066113101078950176, guid: 311b8993b8836eb4c9f9cbe6461ad08b, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -1.2890208
+      value: -3.28604
       objectReference: {fileID: 0}
     - target: {fileID: 9066113101078950176, guid: 311b8993b8836eb4c9f9cbe6461ad08b, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.9894249
+      value: 0.9837913
       objectReference: {fileID: 0}
     - target: {fileID: 9066113101078950176, guid: 311b8993b8836eb4c9f9cbe6461ad08b, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0.14414214
+      value: 0.17331944
       objectReference: {fileID: 0}
     - target: {fileID: 9066113101078950176, guid: 311b8993b8836eb4c9f9cbe6461ad08b, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0.016001094
+      value: 0.04529304
       objectReference: {fileID: 0}
     - target: {fileID: 9066113101078950176, guid: 311b8993b8836eb4c9f9cbe6461ad08b, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0.0023310834
+      value: -0.007979502
       objectReference: {fileID: 0}
     - target: {fileID: 9066113101078950176, guid: 311b8993b8836eb4c9f9cbe6461ad08b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
