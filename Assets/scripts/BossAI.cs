@@ -1,13 +1,18 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
-// Placeholder boss brain. Idle until the player enters the arena, then chases
-// along the NavMesh and picks one of three sword swings when in range with a
-// clear line to the player. Aware never returns to Idle.
+// The boss's body and senses. The FSM itself lives in Boss.controller: its
+// states and transitions decide what happens, and the behaviours on each state
+// (Assets/scripts/BossStates) call the actions here and set the Animator
+// parameters that the transitions read. Open the Animator window with the Boss
+// selected to see it. There is no transition back to Idle, so waking is final.
+// A second layer, Mood, runs alongside combat and decides when to enrage.
 [RequireComponent(typeof(CharacterController))]
+[RequireComponent(typeof(Animator))]
 public class BossAI : MonoBehaviour
 {
-    public enum BossState { Idle, Aware, AttackSlash, AttackOverhead, AttackRising }
+    public enum AttackType { Slash, Overhead, Rising }
 
     [System.Serializable]
     public class Attack
@@ -52,6 +57,85 @@ public class BossAI : MonoBehaviour
     [Tooltip("How far the boss or player may be from the NavMesh and still be placed on it.")]
     [Min(0.1f)] public float navMeshSearchRadius = 3f;
 
+    [Header("Hunger")]
+    [Tooltip("Health lost per second while awake. Starving is why the boss needs to eat.")]
+    [Min(0f)] public float starvationPerSecond = 2f;
+    [Tooltip("Starvation stops at this fraction of max health, so it can't kill the boss.")]
+    [Range(0f, 1f)] public float starvationFloor = 0.1f;
+
+    [Header("Hunger Decisions")]
+    [Tooltip("How tempting the player is. Higher than food, because the player tastes better.")]
+    [Min(0f)] public float playerDeliciousness = 2f;
+    [Min(0f)] public float foodDeliciousness = 1f;
+    [Tooltip("Extra metres counted when judging the player, because prey runs away and food doesn't. Higher makes the boss go for food more often.")]
+    [Min(0f)] public float preyChaseEffort = 12f;
+    [Tooltip("How much distance puts the boss off a meal at full health. Low, so it usually chases what tastes best.")]
+    [Min(0f)] public float distanceCautionHealthy = 0.15f;
+    [Tooltip("How much distance puts the boss off a meal near death. High, so it takes the easiest meal.")]
+    [Min(0f)] public float distanceCautionStarving = 0.5f;
+    [Tooltip("Score bonus for the current target, so the boss doesn't dither between two meals.")]
+    [Min(1f)] public float targetStickiness = 1.1f;
+    [Min(0.05f)] public float decisionInterval = 0.4f;
+    [Tooltip("A player this close to the food is treated as going for it, so the boss races or attacks.")]
+    [Min(0f)] public float foodThreatRadius = 6f;
+    [Tooltip("A player this close to the food always makes the boss stop and attack.")]
+    [Min(0f)] public float foodContestRadius = 2.5f;
+    [Tooltip("At low health the boss risks races it might lose. It will try for food when it takes up to this many times as long as the player needs.")]
+    [Min(1f)] public float starvingRaceMargin = 1.5f;
+
+    [Header("Eating")]
+    [Tooltip("How close to the food the boss must be to start eating.")]
+    [Min(0f)] public float eatDistance = 1.8f;
+    [Tooltip("Seconds spent eating, during which the player can interrupt.")]
+    [Min(0f)] public float eatDuration = 1.5f;
+    public Color eatColor = new Color(0.35f, 0.75f, 0.3f);
+
+    [Header("Enrage Effects")]
+    [Tooltip("Seconds an enrage lasts.")]
+    [Min(0f)] public float enrageDuration = 6f;
+    [Tooltip("Seconds after an enrage before the boss can consider another.")]
+    [Min(0f)] public float enrageCooldown = 12f;
+    [Tooltip("Walking speed multiplier while enraged.")]
+    [Min(1f)] public float enrageMoveMultiplier = 1.5f;
+    [Tooltip("How much faster attacks play while enraged.")]
+    [Min(1f)] public float enrageAttackMultiplier = 1.6f;
+    [Tooltip("Extra health lost per second while enraged, on top of starvation. Stops at the starvation floor.")]
+    [Min(0f)] public float enrageHealthCostPerSecond = 3f;
+    public Color enrageColor = new Color(0.55f, 0.05f, 0.05f);
+
+    [Header("Enrage Decisions")]
+    [Tooltip("The value an enrage must have before health cost is counted. Higher means it enrages less.")]
+    [Min(0f)] public float enrageThreshold = 0.6f;
+    [Tooltip("How much the boss minds spending health. The cost is the health an enrage burns, as a fraction of its current health, times this.")]
+    [Min(0f)] public float enrageCostAversion = 1f;
+    [Tooltip("Value added for a chance to finish off the player, so a low-health boss can still gamble on the kill.")]
+    [Min(0f)] public float killOpportunityBonus = 0.5f;
+    [Tooltip("Seconds between enrage decisions.")]
+    [Min(0.05f)] public float enrageDecisionInterval = 0.5f;
+    [Tooltip("Below this health fraction, a boss heading for food stays focused on eating.")]
+    [Range(0f, 1f)] public float starvingFocusFraction = 0.25f;
+
+    [Header("Enrage Metric: No Hits Landed")]
+    [Tooltip("Seconds of hunting without landing a hit for this metric to reach full.")]
+    [Min(0.1f)] public float frustrationFullSeconds = 15f;
+    [Tooltip("Extra seconds of frustration added by each swing that misses.")]
+    [Min(0f)] public float missFrustrationSeconds = 3f;
+    [Range(0f, 1f)] public float frustrationWeight = 0.9f;
+
+    [Header("Enrage Metric: Taking Hits")]
+    [Tooltip("Recent damage, as a fraction of max health, for this metric to reach full.")]
+    [Min(0.01f)] public float punishmentFullFraction = 0.15f;
+    [Tooltip("How fast recent damage is forgotten, as a fraction of max health per second.")]
+    [Min(0f)] public float punishmentDecayPerSecond = 0.02f;
+    [Range(0f, 1f)] public float punishmentWeight = 0.9f;
+
+    [Header("Enrage Metric: Player Nearly Dead")]
+    [Tooltip("Player health fraction below which this metric starts rising.")]
+    [Range(0f, 1f)] public float finishStartFraction = 0.4f;
+    [Tooltip("Player health fraction at which this metric is full.")]
+    [Range(0f, 1f)] public float finishFullFraction = 0.15f;
+    [Range(0f, 1f)] public float finishWeight = 0.9f;
+
     [Header("Sword")]
     [Tooltip("Rotated to animate the swings. The blade points along its local forward.")]
     public Transform swordPivot;
@@ -89,8 +173,31 @@ public class BossAI : MonoBehaviour
     public Color hitColor = Color.red;
 
     [Header("Debug")]
-    [SerializeField] private BossState state = BossState.Idle;
-    public BossState State => state;
+    [SerializeField] private FoodItem targetFood;
+    [SerializeField] private float frustrationMetric;
+    [SerializeField] private float punishmentMetric;
+    [SerializeField] private float finishMetric;
+    [SerializeField] private float angerScore;
+    [SerializeField] private float enrageValue;
+    [SerializeField] private float enrageRequired;
+
+    public bool IsAwake { get; private set; }
+    public bool IsEnraged { get; private set; }
+    public bool IsDefeated { get; private set; }
+    public bool PlayerIsDead => playerHealth != null && playerHealth.IsDead;
+    public bool HasFoodTarget => targetFood != null && targetFood.isActiveAndEnabled;
+
+    // Animator parameters read by the transitions in Boss.controller.
+    private static readonly int PlayerInArenaParam = Animator.StringToHash("PlayerInArena");
+    private static readonly int WantsFoodParam = Animator.StringToHash("WantsFood");
+    private static readonly int AtFoodParam = Animator.StringToHash("AtFood");
+    private static readonly int StartAttackParam = Animator.StringToHash("StartAttack");
+    private static readonly int AttackIndexParam = Animator.StringToHash("AttackIndex");
+    private static readonly int AttackFinishedParam = Animator.StringToHash("AttackFinished");
+    private static readonly int StartEnrageParam = Animator.StringToHash("StartEnrage");
+    private static readonly int EnrageEndedParam = Animator.StringToHash("EnrageEnded");
+    private static readonly int EnrageReadyParam = Animator.StringToHash("EnrageReady");
+    private static readonly int DiedParam = Animator.StringToHash("Died");
 
     // Blade samples per frame. Fast swings move far between frames, so the
     // check also sweeps from last frame's blade position to this one.
@@ -98,34 +205,53 @@ public class BossAI : MonoBehaviour
     private const int SweepSteps = 4;
 
     private CharacterController controller;
+    private Animator animator;
     private Collider playerCollider;
     private PlayerHealth playerHealth;
     private Material bodyMaterial;
     private Color baseColor;
+    private Color normalColor;
     private float stateTime;
     private bool hitLanded;
     private float verticalVelocity;
-    private BossState lastAttack;
+    private int lastAttackIndex = -1;
     private Vector3 lastBladeStart;
     private Vector3 lastBladeEnd;
     private NavMeshPath path;
     private int pathCorner;
     private float nextRepathTime;
+    private float nextDecisionTime;
+    private BossHealth health;
+    private float playerSpeed = 5f;
+    private Vector3 desiredMove;
+    private float frustrationSeconds;
+    private float recentDamage;
+    private float moodTime;
+    private float nextEnrageDecisionTime;
+    private bool loggedEnrageDeclined;
 
     void Awake()
     {
         controller = GetComponent<CharacterController>();
+        animator = GetComponent<Animator>();
+        health = GetComponent<BossHealth>();
+        if (health != null)
+            health.Damaged += OnDamaged;
         path = new NavMeshPath();
         Renderer body = GetComponent<Renderer>();
         if (body != null)
         {
             bodyMaterial = body.material;
             baseColor = bodyMaterial.color;
+            normalColor = baseColor;
         }
         if (player != null)
         {
             playerCollider = player.GetComponent<Collider>();
             playerHealth = player.GetComponent<PlayerHealth>();
+            PlayerMovement movement = player.GetComponent<PlayerMovement>();
+            if (movement != null)
+                playerSpeed = movement.moveSpeed;
         }
         if (bladeStart == null || bladeEnd == null)
             Debug.LogWarning("BossAI: bladeStart/bladeEnd not set, so swings cannot hit.", this);
@@ -134,62 +260,160 @@ public class BossAI : MonoBehaviour
 
     void Update()
     {
-        if (player == null)
-            return;
-
         float deltaTime = Time.deltaTime;
-        stateTime += deltaTime;
-        Vector3 horizontal = Vector3.zero;
 
-        switch (state)
+        if (IsDefeated)
+            return;
+        if (health != null && health.IsDead)
         {
-            case BossState.Idle:
-                if (arena != null && arena.bounds.Contains(PlayerCenter))
-                    ChangeState(BossState.Aware);
-                break;
-
-            case BossState.Aware:
-                // Stand over a dead player instead of attacking forever.
-                if (playerHealth != null && playerHealth.IsDead)
-                    break;
-                if (FlatToPlayer().magnitude <= attackRange && HasClearLineToPlayer())
-                {
-                    FacePlayer(deltaTime);
-                    ChangeState(PickAttack());
-                }
-                else
-                {
-                    Vector3 direction = ChaseDirection();
-                    FaceDirection(direction, deltaTime);
-                    horizontal = direction * moveSpeed;
-                }
-                break;
-
-            default:
-                horizontal = UpdateAttack(CurrentAttack(), deltaTime);
-                break;
+            Defeat();
+            return;
         }
+
+        if (IsAwake)
+            Starve(deltaTime);
+        if (health != null)
+            recentDamage = Mathf.Max(0f, recentDamage - punishmentDecayPerSecond * health.MaxHealth * deltaTime);
 
         if (controller.isGrounded && verticalVelocity <= 0f)
             verticalVelocity = -2f;
         else
             verticalVelocity += gravity * deltaTime;
 
-        controller.Move((horizontal + Vector3.up * verticalVelocity) * deltaTime);
+        // States set desiredMove during the Animator update, and it lasts one frame.
+        controller.Move((desiredMove + Vector3.up * verticalVelocity) * deltaTime);
+        desiredMove = Vector3.zero;
+    }
+
+    void Defeat()
+    {
+        IsDefeated = true;
+        IsEnraged = false;
+        animator.SetTrigger(DiedParam);
+        baseColor = new Color(0.2f, 0.2f, 0.2f);
+        SetColor(baseColor);
+        SetPose(restPose);
+        controller.enabled = false;
+        // Placeholder for a death animation: the capsule tips over.
+        transform.rotation = Quaternion.Euler(90f, transform.eulerAngles.y, 0f);
+        Debug.Log("Boss: defeated");
+    }
+
+    // ----- Called by the Animator state behaviours -----
+
+    public void BeginState(string stateName)
+    {
+        stateTime = 0f;
+        hitLanded = false;
+        nextRepathTime = 0f;
+        SetColor(baseColor);
+        RecordBlade();
+        Debug.Log($"Boss: {stateName}");
+    }
+
+    public void CheckForPlayerInArena()
+    {
+        if (arena != null && player != null && arena.bounds.Contains(PlayerCenter))
+        {
+            IsAwake = true;
+            animator.SetBool(PlayerInArenaParam, true);
+        }
+    }
+
+    public void RestSword()
+    {
+        SetPose(restPose);
+    }
+
+    public void UpdateFoodChoice()
+    {
+        if (Time.time >= nextDecisionTime)
+        {
+            nextDecisionTime = Time.time + decisionInterval;
+            FoodItem choice = ChooseFood();
+            if (choice != targetFood)
+                nextRepathTime = 0f;
+            targetFood = choice;
+        }
+        animator.SetBool(WantsFoodParam, HasFoodTarget);
+    }
+
+    public void HuntPlayer()
+    {
+        if (PlayerIsDead)
+            return;
+        frustrationSeconds += Time.deltaTime;
+        if (FlatToPlayer().magnitude <= attackRange && HasClearLineToPlayer())
+        {
+            FaceDirection(FlatToPlayer());
+            RequestAttack();
+        }
+        else
+        {
+            WalkToward(player.position);
+        }
+    }
+
+    public void SeekFood()
+    {
+        if (!HasFoodTarget)
+            return;
+        if (FlatTo(targetFood.transform.position).magnitude <= eatDistance)
+            animator.SetBool(AtFoodParam, true);
+        else
+            WalkToward(targetFood.transform.position);
+    }
+
+    public void TickEating()
+    {
+        stateTime += Time.deltaTime;
+
+        // Eating leaves the boss exposed, so a player closing in interrupts it.
+        if (!HasFoodTarget || PlayerContests(targetFood))
+        {
+            DropFoodTarget();
+            return;
+        }
+        FaceDirection(FlatTo(targetFood.transform.position));
+        SetColor(Color.Lerp(baseColor, eatColor, eatDuration > 0f ? stateTime / eatDuration : 1f));
+        if (stateTime >= eatDuration)
+        {
+            if (health != null)
+                health.Heal(targetFood.healAmount);
+            targetFood.Consume();
+            DropFoodTarget();
+        }
+    }
+
+    public void StopEating()
+    {
+        animator.SetBool(AtFoodParam, false);
+    }
+
+    public Attack GetAttack(AttackType type)
+    {
+        switch (type)
+        {
+            case AttackType.Slash: return slash;
+            case AttackType.Overhead: return overhead;
+            default: return rising;
+        }
     }
 
     // Windup raises the sword while tracking the player, the swing is the only
     // part that can hit, and recovery lowers the sword before chasing resumes.
-    Vector3 UpdateAttack(Attack attack, float deltaTime)
+    public void TickAttack(Attack attack)
     {
+        stateTime += IsEnraged ? Time.deltaTime * enrageAttackMultiplier : Time.deltaTime;
+
         if (stateTime < attack.windup)
         {
-            FacePlayer(deltaTime);
+            FaceDirection(FlatToPlayer());
             float t = stateTime / attack.windup;
             SetPose(Vector3.Lerp(restPose, attack.windupPose, Smooth(t)));
             SetColor(Color.Lerp(baseColor, attack.telegraphColor, t));
             RecordBlade();
-            return Vector3.zero;
+            return;
         }
 
         if (stateTime < attack.windup + attack.active)
@@ -198,50 +422,246 @@ public class BossAI : MonoBehaviour
             SetPose(Vector3.Lerp(attack.windupPose, attack.strikePose, EaseOut(t)));
             SetColor(hitColor);
             CheckBladeHit(attack);
-            bool roomToStep = FlatToPlayer().magnitude > minStepDistance;
-            return roomToStep ? transform.forward * (attack.stepDistance / attack.active) : Vector3.zero;
+            if (FlatToPlayer().magnitude > minStepDistance)
+                desiredMove = transform.forward * (attack.stepDistance / attack.active);
+            return;
         }
 
         float r = attack.recovery > 0f ? (stateTime - attack.windup - attack.active) / attack.recovery : 1f;
         SetPose(Vector3.Lerp(attack.strikePose, restPose, Smooth(r)));
         SetColor(baseColor);
         if (stateTime >= attack.Duration)
-            ChangeState(BossState.Aware);
-        return Vector3.zero;
-    }
-
-    void ChangeState(BossState next)
-    {
-        state = next;
-        stateTime = 0f;
-        hitLanded = false;
-        SetColor(baseColor);
-        if (next == BossState.Aware)
-            SetPose(restPose);
-        RecordBlade();
-        Debug.Log($"Boss: {next}");
-    }
-
-    BossState PickAttack()
-    {
-        // Never the same attack twice in a row, so the pattern stays readable.
-        BossState next;
-        do
-            next = (BossState)Random.Range((int)BossState.AttackSlash, (int)BossState.AttackRising + 1);
-        while (next == lastAttack);
-        lastAttack = next;
-        return next;
-    }
-
-    Attack CurrentAttack()
-    {
-        switch (state)
         {
-            case BossState.AttackSlash: return slash;
-            case BossState.AttackOverhead: return overhead;
-            default: return rising;
+            if (!hitLanded)
+                frustrationSeconds += missFrustrationSeconds;
+            animator.SetTrigger(AttackFinishedParam);
         }
     }
+
+    // Called on a timer by the Calm state of the Mood layer in Boss.controller.
+    public void ConsiderEnrage()
+    {
+        UpdateAngerMetrics();
+        if (!IsAwake || IsDefeated || PlayerIsDead || Time.time < nextEnrageDecisionTime)
+            return;
+        nextEnrageDecisionTime = Time.time + enrageDecisionInterval;
+
+        // It won't abandon a meal it's in the middle of, or that it badly needs.
+        if (animator.GetBool(AtFoodParam))
+            return;
+        if (HasFoodTarget && health != null && health.Fraction < starvingFocusFraction)
+            return;
+
+        // Is it worth it? What the enrage would gain against what it would cost.
+        enrageValue = EstimateEnrageValue();
+        enrageRequired = EstimateEnrageCost();
+        if (enrageValue < enrageRequired)
+        {
+            if (angerScore >= enrageThreshold && !loggedEnrageDeclined)
+            {
+                loggedEnrageDeclined = true;
+                Debug.Log($"Boss: angry but not worth enraging (value {enrageValue:F2} < needed {enrageRequired:F2}, " +
+                    $"anger {angerScore:F2}, health {(health != null ? health.Fraction : 1f):P0}, player {FlatToPlayer().magnitude:F1}m away)");
+            }
+            return;
+        }
+        // The angrier it is the sooner it snaps, so the moment isn't predictable.
+        if (Random.value > angerScore)
+            return;
+
+        loggedEnrageDeclined = false;
+        Debug.Log($"Boss: enraging because {AngerReason()} (value {enrageValue:F2} >= needed {enrageRequired:F2}: " +
+            $"no hits {frustrationMetric:F2}, taking hits {punishmentMetric:F2}, player nearly dead {finishMetric:F2})");
+        animator.SetTrigger(StartEnrageParam);
+    }
+
+    // Anger, plus a bonus for a possible kill, scaled by how much of the enrage
+    // would be left once it reaches the player. Time spent walking is wasted.
+    float EstimateEnrageValue()
+    {
+        float reachTime = FlatToPlayer().magnitude / Mathf.Max(moveSpeed * enrageMoveMultiplier, 0.01f);
+        float usable = enrageDuration > 0f ? Mathf.Clamp01(1f - reachTime / enrageDuration) : 0f;
+        return (angerScore + finishMetric * killOpportunityBonus) * usable;
+    }
+
+    // The same health is a bigger price when the boss has less of it, so a
+    // weaker boss needs a better reason.
+    float EstimateEnrageCost()
+    {
+        if (health == null)
+            return enrageThreshold;
+        float cost = enrageHealthCostPerSecond * enrageDuration;
+        return enrageThreshold + cost / Mathf.Max(health.CurrentHealth, 1f) * enrageCostAversion;
+    }
+
+    public void BeginEnrage()
+    {
+        IsEnraged = true;
+        moodTime = 0f;
+        baseColor = enrageColor;
+        SetColor(baseColor);
+    }
+
+    public void TickEnrage()
+    {
+        if (IsDefeated)
+            return;
+        moodTime += Time.deltaTime;
+        if (health != null)
+        {
+            float floor = health.MaxHealth * starvationFloor;
+            if (health.CurrentHealth > floor)
+                health.Starve(Mathf.Min(enrageHealthCostPerSecond * Time.deltaTime, health.CurrentHealth - floor));
+        }
+        if (moodTime >= enrageDuration)
+            animator.SetTrigger(EnrageEndedParam);
+    }
+
+    public void EndEnrage()
+    {
+        IsEnraged = false;
+        moodTime = 0f;
+        baseColor = normalColor;
+        SetColor(baseColor);
+        // It has vented, so this anger doesn't carry into the next decision.
+        frustrationSeconds = 0f;
+        recentDamage = 0f;
+        Debug.Log("Boss: enrage over, cooling down");
+    }
+
+    public void TickEnrageCooldown()
+    {
+        moodTime += Time.deltaTime;
+        if (moodTime >= enrageCooldown)
+            animator.SetTrigger(EnrageReadyParam);
+    }
+
+    // ----- Decisions -----
+
+    void UpdateAngerMetrics()
+    {
+        frustrationMetric = Mathf.Clamp01(frustrationSeconds / frustrationFullSeconds);
+
+        punishmentMetric = 0f;
+        if (health != null)
+            punishmentMetric = Mathf.Clamp01(recentDamage / (health.MaxHealth * punishmentFullFraction));
+
+        finishMetric = 0f;
+        if (playerHealth != null && !playerHealth.IsDead)
+        {
+            float playerFraction = playerHealth.CurrentHealth / playerHealth.MaxHealth;
+            finishMetric = Mathf.InverseLerp(finishStartFraction, finishFullFraction, playerFraction);
+        }
+
+        // Any one metric at full can pass the threshold alone, and several
+        // moderate ones add up to the same anger.
+        angerScore = 1f - (1f - frustrationMetric * frustrationWeight)
+            * (1f - punishmentMetric * punishmentWeight)
+            * (1f - finishMetric * finishWeight);
+    }
+
+    string AngerReason()
+    {
+        float frustration = frustrationMetric * frustrationWeight;
+        float punishment = punishmentMetric * punishmentWeight;
+        float finish = finishMetric * finishWeight;
+        if (finish >= frustration && finish >= punishment)
+            return "the player is nearly dead";
+        return punishment >= frustration ? "it's taking too many hits" : "it hasn't landed a hit in a while";
+    }
+
+    void OnDamaged(float amount)
+    {
+        recentDamage += amount;
+    }
+
+    // Picks the food worth going for, or null if the player is the better meal.
+    FoodItem ChooseFood()
+    {
+        // Enraged, it only wants the player.
+        if (IsEnraged)
+            return null;
+
+        float need = health != null ? 1f - health.Fraction : 0f;
+        float caution = Mathf.Lerp(distanceCautionHealthy, distanceCautionStarving, need);
+
+        FoodItem bestFood = null;
+        float bestScore = -1f;
+        IReadOnlyList<FoodItem> foods = FoodItem.Active;
+        for (int i = 0; i < foods.Count; i++)
+        {
+            float score = MealScore(foodDeliciousness, FlatTo(foods[i].transform.position).magnitude, caution);
+            if (foods[i] == targetFood)
+                score *= targetStickiness;
+            if (score > bestScore)
+            {
+                bestScore = score;
+                bestFood = foods[i];
+            }
+        }
+
+        if (bestFood == null || PlayerIsDead)
+            return bestFood;
+
+        float playerToFood = Vector3.Distance(player.position, bestFood.transform.position);
+        if (playerToFood <= foodContestRadius)
+            return null;
+        if (playerToFood <= foodThreatRadius)
+        {
+            // The player is going for it: grab it if the boss can get there
+            // first, or else attack to stop them. Starving makes it gamble more.
+            float bossTime = FlatTo(bestFood.transform.position).magnitude / moveSpeed;
+            float playerTime = playerToFood / Mathf.Max(playerSpeed, 0.01f);
+            return bossTime <= playerTime * Mathf.Lerp(1f, starvingRaceMargin, need) ? bestFood : null;
+        }
+
+        float preyScore = MealScore(playerDeliciousness, FlatToPlayer().magnitude + preyChaseEffort, caution);
+        if (targetFood == null)
+            preyScore *= targetStickiness;
+        return preyScore > bestScore ? null : bestFood;
+    }
+
+    // Tastier is better and further is worse. The hungrier the boss, the more
+    // distance counts, so low health favours whichever meal is easiest to reach.
+    static float MealScore(float deliciousness, float distance, float caution)
+    {
+        return deliciousness / (1f + distance * caution);
+    }
+
+    bool PlayerContests(FoodItem food)
+    {
+        return !PlayerIsDead && Vector3.Distance(player.position, food.transform.position) <= foodContestRadius;
+    }
+
+    void DropFoodTarget()
+    {
+        targetFood = null;
+        nextDecisionTime = 0f;
+        animator.SetBool(WantsFoodParam, false);
+    }
+
+    void RequestAttack()
+    {
+        // Never the same attack twice in a row, so the pattern stays readable.
+        int next;
+        do
+            next = Random.Range(0, 3);
+        while (next == lastAttackIndex);
+        lastAttackIndex = next;
+        animator.SetInteger(AttackIndexParam, next);
+        animator.SetTrigger(StartAttackParam);
+    }
+
+    void Starve(float deltaTime)
+    {
+        if (health == null)
+            return;
+        float floor = health.MaxHealth * starvationFloor;
+        if (health.CurrentHealth > floor)
+            health.Starve(Mathf.Min(starvationPerSecond * deltaTime, health.CurrentHealth - floor));
+    }
+
+    // ----- Sword -----
 
     void CheckBladeHit(Attack attack)
     {
@@ -259,6 +679,7 @@ public class BossAI : MonoBehaviour
                         Vector3.Lerp(lastBladeEnd, end, k), attack.hitRadius))
                 {
                     hitLanded = true;
+                    frustrationSeconds = 0f;
                     if (playerHealth != null)
                         playerHealth.TakeDamage(attack.damage);
                 }
@@ -298,14 +719,27 @@ public class BossAI : MonoBehaviour
     static float Smooth(float t) => t * t * (3f - 2f * t);
     static float EaseOut(float t) => 1f - (1f - t) * (1f - t);
 
-    // Steer toward the next corner of a NavMesh path to the player. Falls back
-    // to walking straight at the player when either is off the NavMesh.
-    Vector3 ChaseDirection()
+    // ----- Movement -----
+
+    void WalkToward(Vector3 target)
     {
+        Vector3 direction = ChaseDirection(target);
+        FaceDirection(direction);
+        desiredMove = direction * (IsEnraged ? moveSpeed * enrageMoveMultiplier : moveSpeed);
+    }
+
+    // Steer toward the next corner of a NavMesh path to the target. Falls back
+    // to walking straight at it when the boss or target is off the NavMesh.
+    Vector3 ChaseDirection(Vector3 target)
+    {
+        // NavMeshPath doesn't survive a script reload during Play mode.
+        if (path == null)
+            path = new NavMeshPath();
+
         if (Time.time >= nextRepathTime)
         {
             nextRepathTime = Time.time + repathInterval;
-            RecalculatePath();
+            RecalculatePath(target);
         }
 
         Vector3[] corners = path.corners;
@@ -317,14 +751,14 @@ public class BossAI : MonoBehaviour
                 return toCorner.normalized;
             pathCorner++;
         }
-        return FlatToPlayer().normalized;
+        return FlatTo(target).normalized;
     }
 
-    void RecalculatePath()
+    void RecalculatePath(Vector3 target)
     {
         // Corner 0 is the start point, so steering begins at corner 1.
         pathCorner = 1;
-        if (!TryGetNavPositions(out Vector3 from, out Vector3 to) ||
+        if (!TryGetNavPositions(target, out Vector3 from, out Vector3 to) ||
             !NavMesh.CalculatePath(from, to, NavMesh.AllAreas, path))
         {
             path.ClearCorners();
@@ -335,43 +769,43 @@ public class BossAI : MonoBehaviour
     {
         // A NavMesh raycast hits walls but not the player, so a block in
         // between stops the swing. Off the NavMesh, assume the line is clear.
-        if (!TryGetNavPositions(out Vector3 from, out Vector3 to))
+        if (!TryGetNavPositions(player.position, out Vector3 from, out Vector3 to))
             return true;
         return !NavMesh.Raycast(from, to, out _, NavMesh.AllAreas);
     }
 
-    bool TryGetNavPositions(out Vector3 from, out Vector3 to)
+    bool TryGetNavPositions(Vector3 target, out Vector3 from, out Vector3 to)
     {
         from = to = Vector3.zero;
         Vector3 feet = transform.position;
         feet.y = controller.bounds.min.y;
         if (!NavMesh.SamplePosition(feet, out NavMeshHit bossHit, navMeshSearchRadius, NavMesh.AllAreas) ||
-            !NavMesh.SamplePosition(player.position, out NavMeshHit playerHit, navMeshSearchRadius, NavMesh.AllAreas))
+            !NavMesh.SamplePosition(target, out NavMeshHit targetHit, navMeshSearchRadius, NavMesh.AllAreas))
             return false;
         from = bossHit.position;
-        to = playerHit.position;
+        to = targetHit.position;
         return true;
     }
 
-    void FacePlayer(float deltaTime)
-    {
-        FaceDirection(FlatToPlayer(), deltaTime);
-    }
-
-    void FaceDirection(Vector3 direction, float deltaTime)
+    void FaceDirection(Vector3 direction)
     {
         direction.y = 0f;
         if (direction.sqrMagnitude < 0.001f)
             return;
         transform.rotation = Quaternion.Slerp(transform.rotation,
-            Quaternion.LookRotation(direction), turnSpeed * deltaTime);
+            Quaternion.LookRotation(direction), turnSpeed * Time.deltaTime);
     }
 
     Vector3 FlatToPlayer()
     {
-        Vector3 toPlayer = player.position - transform.position;
-        toPlayer.y = 0f;
-        return toPlayer;
+        return FlatTo(player.position);
+    }
+
+    Vector3 FlatTo(Vector3 target)
+    {
+        Vector3 toTarget = target - transform.position;
+        toTarget.y = 0f;
+        return toTarget;
     }
 
     Vector3 PlayerCenter => playerCollider != null ? playerCollider.bounds.center : player.position;
