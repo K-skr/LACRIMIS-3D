@@ -218,6 +218,7 @@ public class BossAI : MonoBehaviour
     private Vector3 lastBladeStart;
     private Vector3 lastBladeEnd;
     private NavMeshPath path;
+    private Vector3[] corners = new Vector3[0];
     private int pathCorner;
     private float nextRepathTime;
     private float nextDecisionTime;
@@ -253,6 +254,10 @@ public class BossAI : MonoBehaviour
             if (movement != null)
                 playerSpeed = movement.moveSpeed;
         }
+        if (player == null)
+            Debug.LogWarning("BossAI: player not set, so the boss will never act.", this);
+        if (arena == null)
+            Debug.LogWarning("BossAI: arena not set, so the boss will never wake.", this);
         if (bladeStart == null || bladeEnd == null)
             Debug.LogWarning("BossAI: bladeStart/bladeEnd not set, so swings cannot hit.", this);
         SetPose(restPose);
@@ -404,7 +409,9 @@ public class BossAI : MonoBehaviour
     // part that can hit, and recovery lowers the sword before chasing resumes.
     public void TickAttack(Attack attack)
     {
-        stateTime += IsEnraged ? Time.deltaTime * enrageAttackMultiplier : Time.deltaTime;
+        float speed = IsEnraged ? enrageAttackMultiplier : 1f;
+        float previousTime = stateTime;
+        stateTime += Time.deltaTime * speed;
 
         if (stateTime < attack.windup)
         {
@@ -422,12 +429,21 @@ public class BossAI : MonoBehaviour
             SetPose(Vector3.Lerp(attack.windupPose, attack.strikePose, EaseOut(t)));
             SetColor(hitColor);
             CheckBladeHit(attack);
+            // The swing plays faster when enraged, so step faster to cover the same distance.
             if (FlatToPlayer().magnitude > minStepDistance)
-                desiredMove = transform.forward * (attack.stepDistance / attack.active);
+                desiredMove = transform.forward * (attack.stepDistance / attack.active * speed);
             return;
         }
 
-        float r = attack.recovery > 0f ? (stateTime - attack.windup - attack.active) / attack.recovery : 1f;
+        // A slow frame can jump past the swing, or past its last stretch. Finish
+        // it at the strike pose so the blade still sweeps the whole arc.
+        if (previousTime < attack.windup + attack.active)
+        {
+            SetPose(attack.strikePose);
+            CheckBladeHit(attack);
+        }
+
+        float r =attack.recovery > 0f ? (stateTime - attack.windup - attack.active) / attack.recovery : 1f;
         SetPose(Vector3.Lerp(attack.strikePose, restPose, Smooth(r)));
         SetColor(baseColor);
         if (stateTime >= attack.Duration)
@@ -733,8 +749,11 @@ public class BossAI : MonoBehaviour
     Vector3 ChaseDirection(Vector3 target)
     {
         // NavMeshPath doesn't survive a script reload during Play mode.
-        if (path == null)
+        if (path == null || corners == null)
+        {
             path = new NavMeshPath();
+            corners = new Vector3[0];
+        }
 
         if (Time.time >= nextRepathTime)
         {
@@ -742,7 +761,6 @@ public class BossAI : MonoBehaviour
             RecalculatePath(target);
         }
 
-        Vector3[] corners = path.corners;
         while (pathCorner < corners.Length)
         {
             Vector3 toCorner = corners[pathCorner] - transform.position;
@@ -763,6 +781,8 @@ public class BossAI : MonoBehaviour
         {
             path.ClearCorners();
         }
+        // path.corners allocates a new array, so read it once per repath, not every frame.
+        corners = path.corners;
     }
 
     bool HasClearLineToPlayer()
