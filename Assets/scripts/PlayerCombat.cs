@@ -30,6 +30,8 @@ public class PlayerCombat : MonoBehaviour
     private const int SweepSteps = 4;
 
     private readonly HashSet<BossHealth> hitThisSwing = new HashSet<BossHealth>();
+    // Reused by the overlap checks so swinging doesn't allocate every frame.
+    private readonly Collider[] touched = new Collider[16];
     private Animator animator;
     private PlayerHealth health;
     private bool attacking;
@@ -96,13 +98,13 @@ public class PlayerCombat : MonoBehaviour
         for (int s = 1; s <= SweepSteps; s++)
         {
             float k = s / (float)SweepSteps;
-            Collider[] touched = Physics.OverlapCapsule(
+            int count = Physics.OverlapCapsuleNonAlloc(
                 Vector3.Lerp(lastBladeStart, bladeStart.position, k),
                 Vector3.Lerp(lastBladeEnd, bladeEnd.position, k),
-                hitRadius, Physics.AllLayers, QueryTriggerInteraction.Ignore);
-            foreach (Collider collider in touched)
+                hitRadius, touched, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
             {
-                BossHealth target = collider.GetComponentInParent<BossHealth>();
+                BossHealth target = touched[i].GetComponentInParent<BossHealth>();
                 if (target != null && hitThisSwing.Add(target))
                     target.TakeDamage(damage);
             }
