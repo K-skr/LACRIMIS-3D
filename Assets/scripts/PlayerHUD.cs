@@ -74,9 +74,9 @@ public class PlayerHUD : MonoBehaviour
         if (playerHealth == null)
             return;
 
-        float deltaTime = Time.deltaTime;
+        float deltaTime = Time.unscaledDeltaTime;
 
-        if (Time.time >= trailHoldUntil)
+        if (Time.unscaledTime >= trailHoldUntil)
             trailFraction = Mathf.MoveTowards(trailFraction, Fraction, trailSpeed * deltaTime);
         SetWidth(damageTrail, trailFraction);
 
@@ -104,7 +104,7 @@ public class PlayerHUD : MonoBehaviour
 
     void OnDamaged(float amount)
     {
-        trailHoldUntil = Time.time + trailDelay;
+        trailHoldUntil = Time.unscaledTime + trailDelay;
         SetFlash(flashAlpha);
     }
 
