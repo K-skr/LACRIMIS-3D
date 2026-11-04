@@ -12,7 +12,7 @@ using UnityEngine.AI;
 [RequireComponent(typeof(Animator))]
 public class BossAI : MonoBehaviour
 {
-    public enum AttackType { Slash, Overhead, Rising }
+    public enum AttackType { Slash, Overhead, Rising, Sweep }
 
     [System.Serializable]
     public class Attack
@@ -32,6 +32,8 @@ public class BossAI : MonoBehaviour
         [Min(0f)] public float damage = 10f;
         [Tooltip("Distance stepped forward during the swing. Stops short of the player.")]
         [Min(0f)] public float stepDistance = 0f;
+        [Tooltip("Degrees the whole body spins during the swing, so the blade covers every side. 0 for a normal swing.")]
+        [Min(0f)] public float spinDegrees = 0f;
         public Color telegraphColor = Color.yellow;
 
         public float Duration => windup + active + recovery;
@@ -39,7 +41,7 @@ public class BossAI : MonoBehaviour
 
     [Header("References")]
     public Transform player;
-    [Tooltip("Volume the player must enter to wake the boss.")]
+    [Tooltip("The boss's territory. It only notices a player it can see inside this volume. Leave empty to notice them anywhere.")]
     public Collider arena;
 
     [Header("Chase")]
@@ -50,6 +52,36 @@ public class BossAI : MonoBehaviour
     [Tooltip("Closest the boss will step toward the player during a swing.")]
     public float minStepDistance = 1.4f;
     public float gravity = -25f;
+
+    [Header("Vision")]
+    [Tooltip("Total field of view in degrees. 310 leaves a 50 degree blind spot directly behind.")]
+    [Range(0f, 360f)] public float visionAngle = 310f;
+    [Tooltip("How far it can see the player from.")]
+    [Min(0f)] public float visionRange = 20f;
+    [Tooltip("Layers that block its line of sight, such as walls and blocks.")]
+    public LayerMask visionBlockers = 1 << 6;
+    [Tooltip("Height above its feet that it looks from.")]
+    public float eyeHeight = 2.2f;
+
+    [Header("Facing")]
+    [Tooltip("The player must be within this many degrees of straight ahead before a front attack starts.")]
+    [Range(0f, 180f)] public float attackFacingAngle = 30f;
+    [Tooltip("Degrees per second the boss can track the player while winding up an attack.")]
+    [Min(0f)] public float windupTurnRate = 200f;
+    [Tooltip("Degrees per second it can still turn once a swing is committed. Low, so the swing can be dodged.")]
+    [Min(0f)] public float swingTurnRate = 30f;
+    [Tooltip("Degrees per second it turns to face a player on its flank. Faster than the player can circle at close range.")]
+    [Min(0f)] public float repositionTurnRate = 270f;
+    [Tooltip("Speed it backs off at while repositioning, if the player is hugging it. A wider circle is slower to run around.")]
+    [Min(0f)] public float repositionBackoffSpeed = 1.5f;
+    [Tooltip("How far past attack range the player can drift before the boss stops repositioning and chases instead.")]
+    [Min(0f)] public float repositionLeash = 1f;
+    [Tooltip("Seconds the player can stay on a flank before the boss answers with a sweep.")]
+    [Min(0f)] public float flankSweepDelay = 0.5f;
+    [Tooltip("Beyond this many degrees the player counts as behind, and the boss sweeps without waiting.")]
+    [Range(0f, 180f)] public float behindAngle = 110f;
+    [Tooltip("Seconds between sweeps, so it doesn't spin on every flank.")]
+    [Min(0f)] public float sweepCooldown = 3f;
 
     [Header("Pathfinding")]
     [Tooltip("Seconds between path recalculations while chasing.")]
@@ -174,6 +206,14 @@ public class BossAI : MonoBehaviour
         hitRadius = 0.3f, damage = 15f, stepDistance = 0.6f,
         telegraphColor = new Color(0.6f, 0.3f, 1f)
     };
+    [Tooltip("Spinning sweep that covers every side. Its answer to a player on its flank or behind it.")]
+    public Attack sweep = new Attack
+    {
+        windup = 0.35f, active = 0.4f, recovery = 0.7f,
+        windupPose = new Vector3(25f, 120f, 0f), strikePose = new Vector3(35f, 90f, 0f),
+        hitRadius = 0.4f, damage = 12f, stepDistance = 0f, spinDegrees = 360f,
+        telegraphColor = new Color(0.2f, 0.85f, 1f)
+    };
     public Color hitColor = Color.red;
 
     [Header("Debug")]
@@ -198,6 +238,8 @@ public class BossAI : MonoBehaviour
     private static readonly int StartAttackParam = Animator.StringToHash("StartAttack");
     private static readonly int AttackIndexParam = Animator.StringToHash("AttackIndex");
     private static readonly int AttackFinishedParam = Animator.StringToHash("AttackFinished");
+    private static readonly int PlayerOnFlankParam = Animator.StringToHash("PlayerOnFlank");
+    private const int SweepAttackIndex = 3;
     private static readonly int StartEnrageParam = Animator.StringToHash("StartEnrage");
     private static readonly int EnrageEndedParam = Animator.StringToHash("EnrageEnded");
     private static readonly int EnrageReadyParam = Animator.StringToHash("EnrageReady");
@@ -234,6 +276,11 @@ public class BossAI : MonoBehaviour
     private float moodTime;
     private float nextEnrageDecisionTime;
     private bool loggedEnrageDeclined;
+    private bool spinStarted;
+    private float spinDirection = 1f;
+    private float spunSoFar;
+    private float nextSweepTime;
+    private float flankSeconds;
 
     void Awake()
     {
@@ -321,18 +368,42 @@ public class BossAI : MonoBehaviour
         stateTime = 0f;
         hitLanded = false;
         nextRepathTime = 0f;
+        spinStarted = false;
+        spunSoFar = 0f;
         SetColor(baseColor);
         RecordBlade();
         Debug.Log($"Boss: {stateName}");
     }
 
+    // Called by the Idle state. It wakes when it sees the player, or when hit.
     public void CheckForPlayerInArena()
     {
-        if (arena != null && player != null && arena.bounds.Contains(PlayerCenter))
-        {
-            IsAwake = true;
-            animator.SetBool(PlayerInArenaParam, true);
-        }
+        if (player != null && (arena == null || arena.bounds.Contains(PlayerCenter)) && CanSeePlayer())
+            Wake("it saw the player");
+    }
+
+    // Inside its field of view, within range, and not behind a wall.
+    public bool CanSeePlayer()
+    {
+        if (player == null)
+            return false;
+        Vector3 eye = transform.position;
+        eye.y = controller.bounds.min.y + eyeHeight;
+        Vector3 toPlayer = PlayerCenter - eye;
+        if (toPlayer.magnitude > visionRange)
+            return false;
+        if (Mathf.Abs(SignedAngleToPlayer()) > visionAngle * 0.5f)
+            return false;
+        return !Physics.Linecast(eye, PlayerCenter, visionBlockers, QueryTriggerInteraction.Ignore);
+    }
+
+    void Wake(string reason)
+    {
+        if (IsAwake)
+            return;
+        IsAwake = true;
+        animator.SetBool(PlayerInArenaParam, true);
+        Debug.Log($"Boss: woke up because {reason}");
     }
 
     public void RestSword()
@@ -360,13 +431,54 @@ public class BossAI : MonoBehaviour
         frustrationSeconds += Time.deltaTime;
         if (FlatToPlayer().magnitude <= attackRange && HasClearLineToPlayer())
         {
-            FaceDirection(FlatToPlayer());
-            RequestAttack();
+            // Front attacks only start with the player in front. Otherwise the
+            // Reposition state turns to face them, or sweeps if they keep flanking.
+            if (Mathf.Abs(SignedAngleToPlayer()) <= attackFacingAngle)
+                RequestAttack();
+            else
+                animator.SetBool(PlayerOnFlankParam, true);
         }
         else
         {
             WalkToward(player.position);
         }
+    }
+
+    // Called each frame by the Reposition state while the player is on a flank.
+    public void TickReposition()
+    {
+        stateTime += Time.deltaTime;
+        frustrationSeconds += Time.deltaTime;
+
+        float distance = FlatToPlayer().magnitude;
+        float angle = SignedAngleToPlayer();
+        // Gone, or back in front: let Aware chase or attack as usual. The leash
+        // keeps it here when the player drifts just past attack range while circling.
+        if (PlayerIsDead || distance > attackRange + repositionLeash || !HasClearLineToPlayer() ||
+            Mathf.Abs(angle) <= attackFacingAngle)
+        {
+            animator.SetBool(PlayerOnFlankParam, false);
+            return;
+        }
+
+        // Flank time builds up until it attacks, so stepping in and out of
+        // the flank can't keep resetting it.
+        flankSeconds += Time.deltaTime;
+        bool flankHeld = flankSeconds >= flankSweepDelay || Mathf.Abs(angle) >= behindAngle;
+        if (flankHeld && distance <= attackRange && Time.time >= nextSweepTime)
+        {
+            nextSweepTime = Time.time + sweepCooldown;
+            animator.SetInteger(AttackIndexParam, SweepAttackIndex);
+            animator.SetTrigger(StartAttackParam);
+            return;
+        }
+
+        TurnToward(FlatToPlayer(), repositionTurnRate);
+        // Back off only when the player is hugging it, so circling takes longer.
+        if (distance < minStepDistance + 0.25f)
+            desiredMove = -FlatToPlayer().normalized * repositionBackoffSpeed;
+        else if (distance > attackRange)
+            desiredMove = FlatToPlayer().normalized * moveSpeed;
     }
 
     public void SeekFood()
@@ -411,6 +523,7 @@ public class BossAI : MonoBehaviour
         {
             case AttackType.Slash: return slash;
             case AttackType.Overhead: return overhead;
+            case AttackType.Sweep: return sweep;
             default: return rising;
         }
     }
@@ -422,10 +535,16 @@ public class BossAI : MonoBehaviour
         float speed = IsEnraged ? enrageAttackMultiplier : 1f;
         float previousTime = stateTime;
         stateTime += Time.deltaTime * speed;
+        if (previousTime == 0f)
+        {
+            animator.SetBool(PlayerOnFlankParam, false);
+            flankSeconds = 0f;
+        }
 
         if (stateTime < attack.windup)
         {
-            FaceDirection(FlatToPlayer());
+            // Tracks the player, but only so fast, so circling during the windup can still work.
+            TurnToward(FlatToPlayer(), windupTurnRate);
             float t = stateTime / attack.windup;
             SetPose(Vector3.Lerp(restPose, attack.windupPose, Smooth(t)));
             SetColor(Color.Lerp(baseColor, attack.telegraphColor, t));
@@ -438,6 +557,10 @@ public class BossAI : MonoBehaviour
             float t = (stateTime - attack.windup) / attack.active;
             SetPose(Vector3.Lerp(attack.windupPose, attack.strikePose, EaseOut(t)));
             SetColor(hitColor);
+            if (attack.spinDegrees > 0f)
+                Spin(attack, EaseOut(t));
+            else
+                TurnToward(FlatToPlayer(), swingTurnRate);
             CheckBladeHit(attack);
             // The swing plays faster when enraged, so step faster to cover the same distance.
             if (FlatToPlayer().magnitude > minStepDistance)
@@ -450,6 +573,8 @@ public class BossAI : MonoBehaviour
         if (previousTime < attack.windup + attack.active)
         {
             SetPose(attack.strikePose);
+            if (attack.spinDegrees > 0f)
+                Spin(attack, 1f);
             CheckBladeHit(attack);
         }
 
@@ -462,6 +587,21 @@ public class BossAI : MonoBehaviour
                 frustrationSeconds += missFrustrationSeconds;
             animator.SetTrigger(AttackFinishedParam);
         }
+    }
+
+    // Turns the whole body through the sweep. The sword is held out to the right,
+    // so spin whichever way reaches the player first; the full turn covers every side.
+    void Spin(Attack attack, float progress)
+    {
+        if (!spinStarted)
+        {
+            spinStarted = true;
+            spunSoFar = 0f;
+            spinDirection = Mathf.DeltaAngle(90f, SignedAngleToPlayer()) < 0f ? -1f : 1f;
+        }
+        float target = attack.spinDegrees * progress * spinDirection;
+        transform.Rotate(0f, target - spunSoFar, 0f);
+        spunSoFar = target;
     }
 
     // Called on a timer by the Calm state of the Mood layer in Boss.controller.
@@ -599,6 +739,8 @@ public class BossAI : MonoBehaviour
     void OnDamaged(float amount)
     {
         recentDamage += amount;
+        // A hit from the blind spot gives the player away.
+        Wake("it was attacked");
     }
 
     // Picks the food worth going for, or null if the player is the better meal.
@@ -826,6 +968,22 @@ public class BossAI : MonoBehaviour
             Quaternion.LookRotation(direction), turnSpeed * Time.deltaTime);
     }
 
+    // Turn toward a direction at no more than the given degrees per second.
+    void TurnToward(Vector3 direction, float degreesPerSecond)
+    {
+        direction.y = 0f;
+        if (direction.sqrMagnitude < 0.001f)
+            return;
+        transform.rotation = Quaternion.RotateTowards(transform.rotation,
+            Quaternion.LookRotation(direction), degreesPerSecond * Time.deltaTime);
+    }
+
+    // Positive when the player is to the boss's right, negative to its left.
+    float SignedAngleToPlayer()
+    {
+        return Vector3.SignedAngle(transform.forward, FlatToPlayer(), Vector3.up);
+    }
+
     Vector3 FlatToPlayer()
     {
         return FlatTo(player.position);
@@ -850,6 +1008,11 @@ public class BossAI : MonoBehaviour
     {
         Gizmos.color = Color.white;
         Gizmos.DrawWireSphere(transform.position, attackRange);
+        // The edges of the blind spot behind it.
+        Gizmos.color = Color.yellow;
+        float half = visionAngle * 0.5f;
+        Gizmos.DrawLine(transform.position, transform.position + Quaternion.Euler(0f, half, 0f) * transform.forward * visionRange);
+        Gizmos.DrawLine(transform.position, transform.position + Quaternion.Euler(0f, -half, 0f) * transform.forward * visionRange);
         if (bladeStart != null && bladeEnd != null)
         {
             Gizmos.color = Color.red;

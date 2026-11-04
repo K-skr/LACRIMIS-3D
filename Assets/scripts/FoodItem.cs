@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Something the boss wants to eat. The player takes it by walking through it,
-// which leaves the boss with less food. Needs a collider set to Is Trigger.
-[RequireComponent(typeof(Collider))]
+// Something the boss wants to eat. The player can eat it too, by pressing the
+// pickup key next to it (see PlayerFoodPickup), which heals them and leaves the
+// boss with less food.
 public class FoodItem : MonoBehaviour
 {
     private static readonly List<FoodItem> active = new List<FoodItem>();
@@ -11,6 +11,8 @@ public class FoodItem : MonoBehaviour
 
     [Tooltip("Health the boss regains by eating this.")]
     [Min(0f)] public float healAmount = 40f;
+    [Tooltip("Health the player regains by eating this.")]
+    [Min(0f)] public float playerHealAmount = 25f;
     [Tooltip("Seconds until it rots away if nobody takes it. 0 keeps it forever.")]
     [Min(0f)] public float lifetime = 20f;
 
@@ -28,12 +30,6 @@ public class FoodItem : MonoBehaviour
     {
         if (lifetime > 0f)
             Invoke(nameof(Consume), lifetime);
-    }
-
-    void OnTriggerEnter(Collider other)
-    {
-        if (other.GetComponent<PlayerHealth>() != null)
-            Consume();
     }
 
     public void Consume()
