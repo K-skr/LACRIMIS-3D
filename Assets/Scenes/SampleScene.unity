@@ -416,6 +416,8 @@ MonoBehaviour:
   foodThreatRadius: 6
   foodContestRadius: 2.5
   starvingRaceMargin: 1.5
+  hungryHealthFraction: 0.6
+  starvingFoodBonus: 8
   eatDistance: 1.8
   eatDuration: 1.5
   eatColor: {r: 0.35, g: 0.75, b: 0.3, a: 1}
@@ -439,6 +441,30 @@ MonoBehaviour:
   finishStartFraction: 0.4
   finishFullFraction: 0.15
   finishWeight: 0.9
+  repeatPenalty: 0.45
+  secondRepeatPenalty: 0.15
+  memoryWeight: 0.4
+  memorySeconds: 20
+  retaliateWindow: 1.5
+  slamMinRange: 4
+  slamMaxRange: 10
+  slamCooldown: 10
+  slamAttacksBetween: 2
+  slamScoreThreshold: 0.6
+  slamWindup: 0.75
+  slamLeapTime: 0.6
+  slamRecovery: 1.3
+  slamRadius: 3.5
+  slamDamage: 28
+  slamHitHeight: 0.8
+  slamLandOffset: 2
+  slamWindupPose: {x: -100, y: -35, z: 0}
+  slamStrikePose: {x: 75, y: -40, z: 0}
+  slamColor: {r: 1, g: 0.25, b: 0.1, a: 1}
+  slamIndicatorMaterial: {fileID: 0}
+  maxFoodSlams: 2
+  foodSlamMinDistance: 6
+  foodSlamScoreThreshold: 0.35
   tintRenderers:
   - {fileID: 1434230914}
   - {fileID: 1434230913}
@@ -504,6 +530,8 @@ MonoBehaviour:
   angerScore: 0
   enrageValue: 0
   enrageRequired: 0
+  lastDecision: 
+  foodSlamsUsed: 0
 --- !u!143 &223683918
 CharacterController:
   m_ObjectHideFlags: 0
