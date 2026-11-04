@@ -136,6 +136,10 @@ public class BossAI : MonoBehaviour
     [Range(0f, 1f)] public float finishFullFraction = 0.15f;
     [Range(0f, 1f)] public float finishWeight = 0.9f;
 
+    [Header("Body")]
+    [Tooltip("Renderers tinted for attack warnings, eating and enrage. Leave empty to tint this object's own renderer.")]
+    public Renderer[] tintRenderers;
+
     [Header("Sword")]
     [Tooltip("Rotated to animate the swings. The blade points along its local forward.")]
     public Transform swordPivot;
@@ -208,7 +212,7 @@ public class BossAI : MonoBehaviour
     private Animator animator;
     private Collider playerCollider;
     private PlayerHealth playerHealth;
-    private Material bodyMaterial;
+    private readonly List<Material> bodyMaterials = new List<Material>();
     private Color baseColor;
     private Color normalColor;
     private float stateTime;
@@ -239,11 +243,17 @@ public class BossAI : MonoBehaviour
         if (health != null)
             health.Damaged += OnDamaged;
         path = new NavMeshPath();
-        Renderer body = GetComponent<Renderer>();
-        if (body != null)
+        Renderer[] bodies = tintRenderers != null && tintRenderers.Length > 0
+            ? tintRenderers
+            : new[] { GetComponent<Renderer>() };
+        foreach (Renderer body in bodies)
         {
-            bodyMaterial = body.material;
-            baseColor = bodyMaterial.color;
+            if (body != null)
+                bodyMaterials.AddRange(body.materials);
+        }
+        if (bodyMaterials.Count > 0)
+        {
+            baseColor = bodyMaterials[0].color;
             normalColor = baseColor;
         }
         if (player != null)
@@ -832,8 +842,8 @@ public class BossAI : MonoBehaviour
 
     void SetColor(Color color)
     {
-        if (bodyMaterial != null)
-            bodyMaterial.color = color;
+        foreach (Material material in bodyMaterials)
+            material.color = color;
     }
 
     void OnDrawGizmosSelected()
