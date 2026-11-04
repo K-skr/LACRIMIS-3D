@@ -114,6 +114,10 @@ public class BossAI : MonoBehaviour
     [Min(0f)] public float foodContestRadius = 2.5f;
     [Tooltip("At low health the boss risks races it might lose. It will try for food when it takes up to this many times as long as the player needs.")]
     [Min(1f)] public float starvingRaceMargin = 1.5f;
+    [Tooltip("Below this health fraction food starts to outweigh the player, because only food heals it.")]
+    [Range(0f, 1f)] public float hungryHealthFraction = 0.6f;
+    [Tooltip("Extra appetite for food at the starvation floor. 8 makes food nine times as tempting as at full health.")]
+    [Min(0f)] public float starvingFoodBonus = 8f;
 
     [Header("Eating")]
     [Tooltip("How close to the food the boss must be to start eating.")]
@@ -167,6 +171,56 @@ public class BossAI : MonoBehaviour
     [Tooltip("Player health fraction at which this metric is full.")]
     [Range(0f, 1f)] public float finishFullFraction = 0.15f;
     [Range(0f, 1f)] public float finishWeight = 0.9f;
+
+    [Header("Attack Decisions")]
+    [Tooltip("Score lost by the attack it just used, so it doesn't repeat itself.")]
+    [Min(0f)] public float repeatPenalty = 0.45f;
+    [Tooltip("Score lost by the attack it used before that.")]
+    [Min(0f)] public float secondRepeatPenalty = 0.15f;
+    [Tooltip("How much it favours attacks that hit recently and avoids ones the player dodged.")]
+    [Min(0f)] public float memoryWeight = 0.4f;
+    [Tooltip("Seconds for its memory of hits and misses to fade by about two thirds.")]
+    [Min(0.1f)] public float memorySeconds = 20f;
+    [Tooltip("Seconds after taking a hit during which it answers with fast attacks.")]
+    [Min(0f)] public float retaliateWindow = 1.5f;
+
+    [Header("Ground Slam")]
+    [Tooltip("It only leaps at a player at least this far away. Closer, it uses its sword.")]
+    [Min(0f)] public float slamMinRange = 4f;
+    [Tooltip("The furthest it can leap.")]
+    [Min(0f)] public float slamMaxRange = 10f;
+    [Tooltip("Seconds after a slam before it can slam again, at the player or at food.")]
+    [Min(0f)] public float slamCooldown = 10f;
+    [Tooltip("Other attacks it must make between two slams at the player. Waived once twice the cooldown has passed, so a player who only runs still gets slammed.")]
+    [Min(0)] public int slamAttacksBetween = 2;
+    [Tooltip("How good a slam must look before it commits. Higher means fewer slams.")]
+    [Min(0f)] public float slamScoreThreshold = 0.6f;
+    [Tooltip("Seconds crouching with the sword raised, while the landing spot follows the target.")]
+    [Min(0f)] public float slamWindup = 0.75f;
+    [Tooltip("Seconds in the air.")]
+    [Min(0.1f)] public float slamLeapTime = 0.6f;
+    [Tooltip("Seconds stuck after landing. This is the window to punish it.")]
+    [Min(0f)] public float slamRecovery = 1.3f;
+    [Tooltip("Radius of the shockwave on landing.")]
+    [Min(0f)] public float slamRadius = 3.5f;
+    [Min(0f)] public float slamDamage = 28f;
+    [Tooltip("A player whose feet are higher than this above the ground when it lands jumps clear of the shockwave.")]
+    [Min(0f)] public float slamHitHeight = 0.8f;
+    [Tooltip("How far short of the player it lands, so it doesn't land on them.")]
+    [Min(0f)] public float slamLandOffset = 2f;
+    public Vector3 slamWindupPose = new Vector3(-100f, -35f, 0f);
+    public Vector3 slamStrikePose = new Vector3(75f, -40f, 0f);
+    public Color slamColor = new Color(1f, 0.25f, 0.1f);
+    [Tooltip("Material for the ring that marks where it will land. Leave empty to use Sprites/Default.")]
+    public Material slamIndicatorMaterial;
+
+    [Header("Ground Slam: Food")]
+    [Tooltip("Slams it may use to reach food in one fight.")]
+    [Min(0)] public int maxFoodSlams = 2;
+    [Tooltip("Food must be at least this far away to be worth leaping to.")]
+    [Min(0f)] public float foodSlamMinDistance = 6f;
+    [Tooltip("How good a leap to food must look before it commits. Lower than for the player, so it leaps to food readily.")]
+    [Min(0f)] public float foodSlamScoreThreshold = 0.35f;
 
     [Header("Body")]
     [Tooltip("Renderers tinted for attack warnings, eating and enrage. Leave empty to tint this object's own renderer.")]
@@ -224,6 +278,8 @@ public class BossAI : MonoBehaviour
     [SerializeField] private float angerScore;
     [SerializeField] private float enrageValue;
     [SerializeField] private float enrageRequired;
+    [SerializeField] private string lastDecision;
+    [SerializeField] private int foodSlamsUsed;
 
     public bool IsAwake { get; private set; }
     public bool IsEnraged { get; private set; }
@@ -240,6 +296,8 @@ public class BossAI : MonoBehaviour
     private static readonly int AttackFinishedParam = Animator.StringToHash("AttackFinished");
     private static readonly int PlayerOnFlankParam = Animator.StringToHash("PlayerOnFlank");
     private const int SweepAttackIndex = 3;
+    private const int SlamAttackIndex = 4;
+    private static readonly string[] AttackNames = { "Slash", "Overhead", "Rising", "Sweep", "Ground Slam" };
     private static readonly int StartEnrageParam = Animator.StringToHash("StartEnrage");
     private static readonly int EnrageEndedParam = Animator.StringToHash("EnrageEnded");
     private static readonly int EnrageReadyParam = Animator.StringToHash("EnrageReady");
@@ -260,7 +318,32 @@ public class BossAI : MonoBehaviour
     private float stateTime;
     private bool hitLanded;
     private float verticalVelocity;
-    private int lastAttackIndex = -1;
+    private int lastAttack = -1;
+    private int secondLastAttack = -1;
+    private int currentAttack = -1;
+    // Per attack, from -1 (keeps getting dodged) to 1 (keeps landing). Fades over time.
+    private readonly float[] effectiveness = new float[5];
+    private Vector3 lastPlayerPosition;
+    private Vector3 playerVelocity;
+    private float lastDamagedTime = -999f;
+    private float nextSlamDecisionTime;
+    private float nextSlamTime;
+    private float lastSlamTime = -999f;
+    private int attacksSinceSlam = 999;
+    private bool slamAtFood;
+    private FoodItem slamFood;
+    private Vector3 slamLanding;
+    private Vector3 slamVelocity;
+    private bool slamLaunched;
+    private bool slamLanded;
+    private float slamLeapDuration;
+    private float slamAirTime;
+    private float slamRecoveryStart;
+    private Transform slamIndicator;
+    private LineRenderer slamOuterRing;
+    private LineRenderer slamInnerRing;
+    private CameraFeedback cameraFeedback;
+    private const int RingSegments = 48;
     private Vector3 lastBladeStart;
     private Vector3 lastBladeEnd;
     private NavMeshPath path;
@@ -317,7 +400,17 @@ public class BossAI : MonoBehaviour
             Debug.LogWarning("BossAI: arena not set, so the boss will never wake.", this);
         if (bladeStart == null || bladeEnd == null)
             Debug.LogWarning("BossAI: bladeStart/bladeEnd not set, so swings cannot hit.", this);
+        if (player != null)
+            lastPlayerPosition = player.position;
+        cameraFeedback = FindAnyObjectByType<CameraFeedback>();
+        BuildSlamIndicator();
         SetPose(restPose);
+    }
+
+    void OnDestroy()
+    {
+        if (slamIndicator != null)
+            Destroy(slamIndicator.gameObject);
     }
 
     void Update()
@@ -331,6 +424,11 @@ public class BossAI : MonoBehaviour
             Defeat();
             return;
         }
+
+        TrackPlayer(deltaTime);
+        float fade = Mathf.Exp(-deltaTime / memorySeconds);
+        for (int i = 0; i < effectiveness.Length; i++)
+            effectiveness[i] *= fade;
 
         if (IsAwake)
             Starve(deltaTime);
@@ -351,6 +449,7 @@ public class BossAI : MonoBehaviour
     {
         IsDefeated = true;
         IsEnraged = false;
+        HideSlamIndicator();
         animator.SetTrigger(DiedParam);
         baseColor = new Color(0.2f, 0.2f, 0.2f);
         SetColor(baseColor);
@@ -418,7 +517,12 @@ public class BossAI : MonoBehaviour
             nextDecisionTime = Time.time + decisionInterval;
             FoodItem choice = ChooseFood();
             if (choice != targetFood)
+            {
                 nextRepathTime = 0f;
+                if (choice != null && targetFood == null && health != null)
+                    Debug.Log($"Boss: going for food ({health.Fraction:P0} health, appetite x{FoodAppetite():F1}, " +
+                        $"{FlatTo(choice.transform.position).magnitude:F1}m away)");
+            }
             targetFood = choice;
         }
         animator.SetBool(WantsFoodParam, HasFoodTarget);
@@ -438,7 +542,7 @@ public class BossAI : MonoBehaviour
             else
                 animator.SetBool(PlayerOnFlankParam, true);
         }
-        else
+        else if (!TrySlamAtPlayer())
         {
             WalkToward(player.position);
         }
@@ -468,8 +572,8 @@ public class BossAI : MonoBehaviour
         if (flankHeld && distance <= attackRange && Time.time >= nextSweepTime)
         {
             nextSweepTime = Time.time + sweepCooldown;
-            animator.SetInteger(AttackIndexParam, SweepAttackIndex);
-            animator.SetTrigger(StartAttackParam);
+            BeginAttack(SweepAttackIndex, Mathf.Abs(angle) >= behindAngle
+                ? "the player got behind it" : "the player stayed on its flank");
             return;
         }
 
@@ -487,7 +591,7 @@ public class BossAI : MonoBehaviour
             return;
         if (FlatTo(targetFood.transform.position).magnitude <= eatDistance)
             animator.SetBool(AtFoodParam, true);
-        else
+        else if (!TrySlamToFood())
             WalkToward(targetFood.transform.position);
     }
 
@@ -585,6 +689,7 @@ public class BossAI : MonoBehaviour
         {
             if (!hitLanded)
                 frustrationSeconds += missFrustrationSeconds;
+            RecordOutcome(currentAttack, hitLanded);
             animator.SetTrigger(AttackFinishedParam);
         }
     }
@@ -739,6 +844,7 @@ public class BossAI : MonoBehaviour
     void OnDamaged(float amount)
     {
         recentDamage += amount;
+        lastDamagedTime = Time.time;
         // A hit from the blind spot gives the player away.
         Wake("it was attacked");
     }
@@ -758,7 +864,7 @@ public class BossAI : MonoBehaviour
         IReadOnlyList<FoodItem> foods = FoodItem.Active;
         for (int i = 0; i < foods.Count; i++)
         {
-            float score = MealScore(foodDeliciousness, FlatTo(foods[i].transform.position).magnitude, caution);
+            float score = MealScore(foodDeliciousness * FoodAppetite(), FlatTo(foods[i].transform.position).magnitude, caution);
             if (foods[i] == targetFood)
                 score *= targetStickiness;
             if (score > bestScore)
@@ -778,7 +884,12 @@ public class BossAI : MonoBehaviour
         {
             // The player is going for it: grab it if the boss can get there
             // first, or else attack to stop them. Starving makes it gamble more.
-            float bossTime = FlatTo(bestFood.transform.position).magnitude / moveSpeed;
+            float bossDistance = FlatTo(bestFood.transform.position).magnitude;
+            float bossTime = bossDistance / moveSpeed;
+            // A leap gets it there far faster than walking, if it has one left.
+            if (FoodLeapAvailable && bossDistance >= foodSlamMinDistance)
+                bossTime = Mathf.Min(bossTime, slamWindup + slamLeapTime *
+                    Mathf.Sqrt(Mathf.Max(1f, bossDistance / Mathf.Max(slamMaxRange, 0.1f))));
             float playerTime = playerToFood / Mathf.Max(playerSpeed, 0.01f);
             return bossTime <= playerTime * Mathf.Lerp(1f, starvingRaceMargin, need) ? bestFood : null;
         }
@@ -787,6 +898,15 @@ public class BossAI : MonoBehaviour
         if (targetFood == null)
             preyScore *= targetStickiness;
         return preyScore > bestScore ? null : bestFood;
+    }
+
+    // Fighting the player can't heal it and food can, so below hungryHealthFraction
+    // food grows more tempting, up to (1 + starvingFoodBonus) times at the starvation floor.
+    float FoodAppetite()
+    {
+        if (health == null)
+            return 1f;
+        return 1f + starvingFoodBonus * Mathf.InverseLerp(hungryHealthFraction, starvationFloor, health.Fraction);
     }
 
     // Tastier is better and further is worse. The hungrier the boss, the more
@@ -808,16 +928,412 @@ public class BossAI : MonoBehaviour
         animator.SetBool(WantsFoodParam, false);
     }
 
+    // ----- Attack choice -----
+
+    // Picks the front attack that suits what the player is doing, instead of at
+    // random. Each attack scores points for the situations it is good in:
+    //   Slash    - fast and wide: catches a strafing player, answers a hit quickly,
+    //              and finishes off a weak player before they can heal.
+    //   Overhead - slow and heavy: only worth it against a player standing still
+    //              at the end of its reach, or when enraged makes the windup quick.
+    //   Rising   - upswing from low: punishes a player hugging its legs.
+    // Then memory: attacks that keep landing score more, ones the player keeps
+    // dodging score less, and the last two attacks it used lose points.
     void RequestAttack()
     {
-        // Never the same attack twice in a row, so the pattern stays readable.
-        int next;
-        do
-            next = Random.Range(0, 3);
-        while (next == lastAttackIndex);
-        lastAttackIndex = next;
-        animator.SetInteger(AttackIndexParam, next);
+        Vector3 toPlayer = FlatToPlayer();
+        float distance = toPlayer.magnitude;
+        Vector3 direction = distance > 0.001f ? toPlayer / distance : transform.forward;
+        float speed = Mathf.Max(playerSpeed, 0.01f);
+        float strafing = Mathf.Clamp01(Mathf.Abs(Vector3.Cross(direction, playerVelocity).y) / speed);
+        float still = 1f - Mathf.Clamp01(playerVelocity.magnitude / speed);
+        float hugging = Mathf.InverseLerp(attackRange, minStepDistance, distance);
+        float reach = 1f - hugging;
+        float playerWeak = PlayerHealthFraction < 1f ? 1f - PlayerHealthFraction : 0f;
+        float retaliate = Time.time - lastDamagedTime <= retaliateWindow ? 1f : 0f;
+
+        float[] scores = new float[3];
+        scores[0] = 0.5f + 0.5f * strafing + 0.4f * retaliate + 0.3f * playerWeak;
+        scores[1] = 0.3f + 0.7f * still + 0.3f * reach + (IsEnraged ? 0.3f : 0f) - 0.4f * strafing;
+        scores[2] = 0.4f + 0.7f * hugging + 0.2f * retaliate;
+
+        int best = 0;
+        for (int i = 0; i < scores.Length; i++)
+        {
+            scores[i] += memoryWeight * effectiveness[i];
+            if (i == lastAttack)
+                scores[i] -= repeatPenalty;
+            else if (i == secondLastAttack)
+                scores[i] -= secondRepeatPenalty;
+            if (scores[i] > scores[best])
+                best = i;
+        }
+
+        BeginAttack(best, $"{FrontReason(best, strafing, still, hugging, retaliate, playerWeak)} " +
+            $"(Slash {scores[0]:F2}, Overhead {scores[1]:F2}, Rising {scores[2]:F2})");
+    }
+
+    string FrontReason(int attack, float strafing, float still, float hugging, float retaliate, float playerWeak)
+    {
+        switch (attack)
+        {
+            case 0:
+                if (retaliate > 0f) return "it was just hit and answers fast";
+                if (strafing >= 0.5f) return "the player is strafing";
+                if (playerWeak >= 0.5f) return "the player is weak";
+                return "it is the safest quick option";
+            case 1:
+                if (still >= 0.5f) return "the player is standing still";
+                if (IsEnraged) return "enrage makes the heavy windup quick";
+                return "the player is at the end of its reach";
+            default:
+                if (hugging >= 0.5f) return "the player is hugging it";
+                return "the other attacks were used or dodged";
+        }
+    }
+
+    void BeginAttack(int index, string reason)
+    {
+        if (index != SlamAttackIndex)
+            attacksSinceSlam++;
+        secondLastAttack = lastAttack;
+        lastAttack = index;
+        currentAttack = index;
+        lastDecision = $"{AttackNames[index]}: {reason}";
+        Debug.Log($"Boss: chose {AttackNames[index]} because {reason}");
+        animator.SetInteger(AttackIndexParam, index);
         animator.SetTrigger(StartAttackParam);
+    }
+
+    void RecordOutcome(int index, bool hit)
+    {
+        if (index < 0 || index >= effectiveness.Length)
+            return;
+        effectiveness[index] = Mathf.Clamp(effectiveness[index] + (hit ? 0.5f : -0.5f), -1f, 1f);
+    }
+
+    float PlayerHealthFraction => playerHealth != null && playerHealth.MaxHealth > 0f
+        ? playerHealth.CurrentHealth / playerHealth.MaxHealth : 1f;
+
+    // Smoothed player velocity, so it can tell strafing, retreating and standing still.
+    void TrackPlayer(float deltaTime)
+    {
+        if (player == null || deltaTime <= 0f)
+            return;
+        Vector3 velocity = (player.position - lastPlayerPosition) / deltaTime;
+        velocity.y = 0f;
+        lastPlayerPosition = player.position;
+        // A teleport or respawn isn't movement.
+        if (velocity.sqrMagnitude > 2500f)
+            velocity = Vector3.zero;
+        playerVelocity = Vector3.Lerp(playerVelocity, velocity, 1f - Mathf.Exp(-deltaTime * 8f));
+    }
+
+    // ----- Ground slam -----
+
+    // Cooldown first, so it can never chain slams. Slams at the player also need
+    // a few other attacks in between, unless the player has done nothing but run.
+    bool SlamReady(bool atPlayer)
+    {
+        if (Time.time < nextSlamTime)
+            return false;
+        if (atPlayer && attacksSinceSlam < slamAttacksBetween && Time.time < lastSlamTime + slamCooldown * 2f)
+            return false;
+        return true;
+    }
+
+    // Leaps at a player who keeps out of sword range. It likes the slam more the
+    // more the player is running away, the longer it has gone without landing a
+    // hit, the further away they are, and the weaker they are.
+    bool TrySlamAtPlayer()
+    {
+        if (Time.time < nextSlamDecisionTime || PlayerIsDead || !SlamReady(true))
+            return false;
+        nextSlamDecisionTime = Time.time + decisionInterval;
+
+        Vector3 toPlayer = FlatToPlayer();
+        float distance = toPlayer.magnitude;
+        if (distance < slamMinRange || distance > slamMaxRange || !HasClearLineToPlayer())
+            return false;
+
+        float speed = Mathf.Max(playerSpeed, 0.01f);
+        float retreating = Mathf.Clamp01(Vector3.Dot(playerVelocity, toPlayer / distance) / speed);
+        float frustration = Mathf.Clamp01(frustrationSeconds / frustrationFullSeconds);
+        float far = Mathf.InverseLerp(slamMinRange, slamMaxRange, distance);
+        float playerWeak = 1f - PlayerHealthFraction;
+        float score = 0.2f + 0.6f * retreating + 0.5f * frustration + 0.3f * far + 0.3f * playerWeak
+            + (IsEnraged ? 0.2f : 0f) + memoryWeight * effectiveness[SlamAttackIndex];
+        if (score < slamScoreThreshold)
+            return false;
+
+        string reason = retreating >= 0.5f ? "the player is running away"
+            : frustration >= 0.5f ? "it hasn't landed a hit in a while"
+            : "the player is keeping their distance";
+        StartSlam(null, $"{reason} (score {score:F2}, {distance:F1}m away)");
+        return true;
+    }
+
+    bool FoodLeapAvailable => foodSlamsUsed < maxFoodSlams && Time.time >= nextSlamTime;
+
+    // Leaps to food that is far away, when it is hungry enough or would lose a
+    // race for it on foot. Limited to a few times a fight.
+    bool TrySlamToFood()
+    {
+        if (foodSlamsUsed >= maxFoodSlams || Time.time < nextSlamDecisionTime || !SlamReady(false))
+            return false;
+        nextSlamDecisionTime = Time.time + decisionInterval;
+
+        Vector3 foodPosition = targetFood.transform.position;
+        float distance = FlatTo(foodPosition).magnitude;
+        // No upper limit: it lands right on the fruit wherever it is.
+        if (distance < foodSlamMinDistance)
+            return false;
+
+        float need = health != null ? 1f - health.Fraction : 0f;
+        float far = Mathf.InverseLerp(foodSlamMinDistance, slamMaxRange, distance);
+        bool losingRace = false;
+        if (!PlayerIsDead)
+        {
+            float playerToFood = Vector3.Distance(player.position, foodPosition);
+            float bossTime = distance / Mathf.Max(moveSpeed, 0.01f);
+            float playerTime = playerToFood / Mathf.Max(playerSpeed, 0.01f);
+            losingRace = playerToFood <= foodThreatRadius && bossTime > playerTime * 0.8f;
+        }
+        float score = 0.8f * need + 0.3f * far + (losingRace ? 0.6f : 0f);
+        if (score < foodSlamScoreThreshold)
+            return false;
+
+        string reason = losingRace ? "the player would reach the food first" : "it is hungry and the food is far";
+        StartSlam(targetFood, $"{reason} (score {score:F2}, food slam {foodSlamsUsed + 1}/{maxFoodSlams})");
+        return true;
+    }
+
+    void StartSlam(FoodItem food, string reason)
+    {
+        slamAtFood = food != null;
+        slamFood = food;
+        if (slamAtFood)
+            foodSlamsUsed++;
+        lastSlamTime = Time.time;
+        nextSlamTime = Time.time + slamCooldown;
+        attacksSinceSlam = 0;
+        BeginAttack(SlamAttackIndex, (slamAtFood ? "leap to food: " : "") + reason);
+    }
+
+    // Crouch while the ring marks the landing spot, leap, then a shockwave on
+    // landing that a jump can clear. Stuck in the ground for a moment afterwards.
+    public void TickSlam()
+    {
+        float speed = IsEnraged ? enrageAttackMultiplier : 1f;
+        float previousTime = stateTime;
+        stateTime += Time.deltaTime * speed;
+        if (previousTime == 0f)
+        {
+            animator.SetBool(PlayerOnFlankParam, false);
+            flankSeconds = 0f;
+            slamLaunched = false;
+            slamLanded = false;
+            slamLanding = SlamLandingSpot();
+        }
+
+        if (stateTime < slamWindup)
+        {
+            slamLanding = SlamLandingSpot();
+            TurnToward(FlatTo(slamLanding), windupTurnRate);
+            float t = stateTime / slamWindup;
+            SetPose(Vector3.Lerp(restPose, slamWindupPose, Smooth(t)));
+            SetColor(Color.Lerp(baseColor, slamColor, t));
+            ShowSlamIndicator(slamLanding, t * 0.5f, t);
+            return;
+        }
+
+        if (!slamLaunched)
+        {
+            // The landing spot locks here, so moving after the jump dodges it.
+            slamLaunched = true;
+            slamAirTime = 0f;
+            Vector3 flat = slamLanding - transform.position;
+            flat.y = 0f;
+            // Leaps past its normal range (only ever to food) take longer and arc
+            // higher, so it doesn't shoot across the arena.
+            float stretch = Mathf.Sqrt(Mathf.Max(1f, flat.magnitude / Mathf.Max(slamMaxRange, 0.1f)));
+            slamLeapDuration = slamLeapTime * stretch / speed;
+            slamVelocity = flat / slamLeapDuration;
+            verticalVelocity = -gravity * slamLeapDuration * 0.5f;
+        }
+
+        if (!slamLanded)
+        {
+            slamAirTime += Time.deltaTime;
+            float t = Mathf.Clamp01(slamAirTime / slamLeapDuration);
+            desiredMove = slamVelocity;
+            FaceDirection(slamVelocity);
+            SetPose(Vector3.Lerp(slamWindupPose, slamStrikePose, t * t));
+            SetColor(hitColor);
+            ShowSlamIndicator(slamLanding, 0.5f + 0.5f * t, 1f);
+            bool down = slamAirTime >= slamLeapDuration &&
+                (controller.isGrounded || slamAirTime >= slamLeapDuration + 0.4f);
+            if (!down)
+                return;
+            slamLanded = true;
+            slamRecoveryStart = stateTime;
+            SlamImpact();
+            return;
+        }
+
+        float r = slamRecovery > 0f ? (stateTime - slamRecoveryStart) / slamRecovery : 1f;
+        // The sword stays buried for the first half, then comes back up.
+        SetPose(Vector3.Lerp(slamStrikePose, restPose, Smooth(Mathf.InverseLerp(0.5f, 1f, r))));
+        SetColor(baseColor);
+        FadeSlamIndicator(1f - Mathf.Clamp01(r * 3f));
+        if (r >= 1f)
+        {
+            HideSlamIndicator();
+            if (!slamAtFood)
+            {
+                if (!hitLanded)
+                    frustrationSeconds += missFrustrationSeconds;
+                RecordOutcome(SlamAttackIndex, hitLanded);
+            }
+            animator.SetTrigger(AttackFinishedParam);
+        }
+    }
+
+    public void EndSlam()
+    {
+        HideSlamIndicator();
+    }
+
+    Vector3 SlamLandingSpot()
+    {
+        if (slamAtFood)
+        {
+            // Straight onto the fruit, however far.
+            if (slamFood == null || !slamFood.isActiveAndEnabled)
+                return slamLanding;
+            Vector3 food = slamFood.transform.position;
+            Vector3 onFood = new Vector3(food.x, transform.position.y, food.z);
+            if (NavMesh.SamplePosition(food, out NavMeshHit foodHit, navMeshSearchRadius, NavMesh.AllAreas))
+                onFood = new Vector3(foodHit.position.x, transform.position.y, foodHit.position.z);
+            return onFood;
+        }
+
+        Vector3 target = player.position;
+        float shortBy = slamLandOffset;
+        Vector3 flat = FlatTo(target);
+        float distance = Mathf.Min(Mathf.Max(flat.magnitude - shortBy, 0f), slamMaxRange);
+        Vector3 landing = transform.position + (flat.sqrMagnitude > 0.001f ? flat.normalized : transform.forward) * distance;
+        // Stay on the NavMesh, and stop at any wall in the way.
+        if (TryGetNavPositions(landing, out Vector3 from, out Vector3 to))
+        {
+            landing = NavMesh.Raycast(from, to, out NavMeshHit hit, NavMesh.AllAreas) ? hit.position : to;
+            landing.y = transform.position.y;
+        }
+        return landing;
+    }
+
+    void SlamImpact()
+    {
+        float feet = playerCollider != null ? playerCollider.bounds.min.y : player.position.y;
+        float ground = controller.bounds.min.y;
+        float distance = FlatToPlayer().magnitude;
+        bool hit = !PlayerIsDead && distance <= slamRadius && feet - ground <= slamHitHeight;
+        if (hit)
+        {
+            hitLanded = true;
+            frustrationSeconds = 0f;
+            if (playerHealth != null)
+                playerHealth.TakeDamage(slamDamage);
+        }
+        if (cameraFeedback != null)
+        {
+            float strength = Mathf.Clamp01(1f - distance / (slamRadius * 4f));
+            if (strength > 0f)
+                cameraFeedback.Play(new CameraFeedback.Shake(0.5f * strength, 16f, 0.35f));
+        }
+        ShowSlamIndicator(slamLanding, 1f, 1f);
+        Debug.Log(hit ? $"Boss: ground slam hit the player for {slamDamage}"
+            : $"Boss: ground slam missed ({distance:F1}m away, {feet - ground:F1}m up)");
+    }
+
+    // ----- Slam telegraph: a fixed outer ring, and an inner ring that grows to
+    // meet it at the moment of impact. -----
+
+    void BuildSlamIndicator()
+    {
+        Material material = slamIndicatorMaterial;
+        if (material == null)
+        {
+            Shader shader = Shader.Find("Sprites/Default");
+            if (shader == null)
+            {
+                Debug.LogWarning("BossAI: no slam indicator material, so the slam has no ground marker.", this);
+                return;
+            }
+            material = new Material(shader);
+        }
+        slamIndicator = new GameObject("Slam Telegraph").transform;
+        slamOuterRing = MakeRing("Outer", material, 0.12f);
+        slamInnerRing = MakeRing("Inner", material, 0.2f);
+        slamIndicator.gameObject.SetActive(false);
+    }
+
+    LineRenderer MakeRing(string name, Material material, float width)
+    {
+        GameObject ring = new GameObject(name);
+        ring.transform.SetParent(slamIndicator, false);
+        LineRenderer line = ring.AddComponent<LineRenderer>();
+        line.useWorldSpace = false;
+        line.loop = true;
+        line.positionCount = RingSegments;
+        line.widthMultiplier = width;
+        line.sharedMaterial = material;
+        line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        line.receiveShadows = false;
+        return line;
+    }
+
+    static void SetRing(LineRenderer line, float radius, Color color)
+    {
+        for (int i = 0; i < RingSegments; i++)
+        {
+            float a = i / (float)RingSegments * Mathf.PI * 2f;
+            line.SetPosition(i, new Vector3(Mathf.Cos(a) * radius, 0f, Mathf.Sin(a) * radius));
+        }
+        line.startColor = line.endColor = color;
+    }
+
+    void ShowSlamIndicator(Vector3 landing, float progress, float alpha)
+    {
+        if (slamIndicator == null)
+            return;
+        slamIndicator.gameObject.SetActive(true);
+        Vector3 position = landing;
+        position.y = controller.bounds.min.y;
+        if (Physics.Raycast(landing + Vector3.up * 3f, Vector3.down, out RaycastHit hit, 8f,
+                visionBlockers, QueryTriggerInteraction.Ignore))
+            position.y = hit.point.y;
+        slamIndicator.position = position + Vector3.up * 0.05f;
+        Color color = slamColor;
+        color.a = Mathf.Lerp(0.25f, 0.9f, alpha);
+        SetRing(slamOuterRing, slamRadius, color);
+        SetRing(slamInnerRing, slamRadius * Mathf.Clamp01(progress), color);
+    }
+
+    void FadeSlamIndicator(float alpha)
+    {
+        if (slamIndicator == null || !slamIndicator.gameObject.activeSelf)
+            return;
+        Color color = slamColor;
+        color.a = 0.9f * alpha;
+        slamOuterRing.startColor = slamOuterRing.endColor = color;
+        slamInnerRing.startColor = slamInnerRing.endColor = color;
+    }
+
+    void HideSlamIndicator()
+    {
+        if (slamIndicator != null)
+            slamIndicator.gameObject.SetActive(false);
     }
 
     void Starve(float deltaTime)
