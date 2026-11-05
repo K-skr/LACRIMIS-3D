@@ -1,0 +1,36 @@
+Unity 6000.3.25f1 — isolated project copy, final generated assets.
+
+PASS: Unity compiled and serialized Assets/Scenes/BossArena.unity
+Objects: 541
+Missing scripts: 0
+One connected boss prefab and one original player rig
+Boss blade, Animator, player, territory and HUD references assigned
+Interior NavMesh path complete; 56 floor samples passed
+Scene included in build settings
+Play Mode checks are separate.
+
+Running automated Play Mode integration checks...
+PASS: Safe entry leaves boss dormant
+PASS: Entrance starts open
+PASS: Player has solid floor below spawn
+PASS: Boss has solid floor below spawn
+PASS: Existing boss sight and territory checks begin encounter
+PASS: Entrance seal closes in combat
+PASS: Existing food spawner creates reachable food after activation
+PASS: Existing boss moves toward encounter targets
+PASS: Existing boss attack damages the player
+PASS: Existing player sword swing and hit detection damage the boss
+PASS: Boss death completes encounter
+PASS: Victory reopens entrance
+PASS: Victory stops food spawning
+PASS: No runtime errors or exceptions during integration check
+Automated integration check passed. Manual camera orbit, dodge timing and full fight balance remain untested.
+
+Final compilation/build-scene GUID verification: Unity batch process exited with code 0. Scene GUID c9e17de0f8f9c4146b8b9b96e544dc5b matches global build settings. No standalone build was run.
+
+Post-transfer audit:
+PASS: 34 delivered Unity files are byte-identical to the validated copy.
+PASS: 96 existing boss tuning fields match the extracted prefab, including nested attacks.
+PASS: All 64 serialized external GUIDs resolve to project/package assets or Unity built-ins.
+PASS: Every delivered Unity asset has its required .meta file.
+Final inventory: 37 created files and one modified tracked file.

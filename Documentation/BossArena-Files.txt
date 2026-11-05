@@ -1,0 +1,43 @@
+Complete project change inventory
+
+MODIFIED
+ProjectSettings/EditorBuildSettings.asset
+
+CREATED
+Assets/BossArena.meta
+Assets/BossArena/Burgundy Standards.mat
+Assets/BossArena/Burgundy Standards.mat.meta
+Assets/BossArena/CeremonialRing.asset
+Assets/BossArena/CeremonialRing.asset.meta
+Assets/BossArena/CourtAtmosphere.asset
+Assets/BossArena/CourtAtmosphere.asset.meta
+Assets/BossArena/CourtNavMesh.asset
+Assets/BossArena/CourtNavMesh.asset.meta
+Assets/BossArena/Ember Runes.mat
+Assets/BossArena/Ember Runes.mat.meta
+Assets/BossArena/Gluttony.prefab
+Assets/BossArena/Gluttony.prefab.meta
+Assets/BossArena/Moonlit Runes.mat
+Assets/BossArena/Moonlit Runes.mat.meta
+Assets/BossArena/Obsidian Masonry.mat
+Assets/BossArena/Obsidian Masonry.mat.meta
+Assets/BossArena/Slate Paving.mat
+Assets/BossArena/Slate Paving.mat.meta
+Assets/BossArena/StoneGrain.asset
+Assets/BossArena/StoneGrain.asset.meta
+Assets/BossArena/Tarnished Bronze.mat
+Assets/BossArena/Tarnished Bronze.mat.meta
+Assets/BossArena/Weathered Limestone.mat
+Assets/BossArena/Weathered Limestone.mat.meta
+Assets/Editor/BossArenaBuilder.cs
+Assets/Editor/BossArenaBuilder.cs.meta
+Assets/Editor/BossArenaPlayModeChecks.cs
+Assets/Editor/BossArenaPlayModeChecks.cs.meta
+Assets/Scenes/BossArena.unity
+Assets/Scenes/BossArena.unity.meta
+Assets/scripts/BossArenaEncounter.cs
+Assets/scripts/BossArenaEncounter.cs.meta
+Documentation/BossArena-Files.txt
+Documentation/BossArena-Validation.txt
+Documentation/BossArena.md
+Documentation/BossArenaOverview.png
