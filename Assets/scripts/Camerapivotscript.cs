@@ -34,6 +34,13 @@ public class Camerapivotscript : MonoBehaviour
     public float minimumPitch = -30f;
     public float maximumPitch = 65f;
     public bool invertY;
+    [Tooltip("Manual look smoothing in seconds. Zero gives raw mouse response.")]
+    [Min(0f)] public float manualLookSmoothTime = 0.025f;
+    private float targetYaw;
+    private float targetPitch;
+    private float manualYawVelocity;
+    private float pitchVelocity;
+    private CursorLockController cursorLock;
 
     public bool ManualLookActive { get; private set; }
     public float Yaw { get; private set; }
@@ -48,6 +55,10 @@ public class Camerapivotscript : MonoBehaviour
         Yaw = transform.eulerAngles.y;
         pitch = Mathf.Clamp(Mathf.DeltaAngle(0f, transform.eulerAngles.x),
             minimumPitch, maximumPitch);
+        targetYaw = Yaw;
+        targetPitch = pitch;
+        manualYawVelocity = pitchVelocity = 0f;
+        cursorLock = player != null ? player.GetComponent<CursorLockController>() : null;
         yawVelocity = 0f;
         recenteringAfterManualLook = false;
         lastManualLookTime = float.NegativeInfinity;
@@ -57,7 +68,8 @@ public class Camerapivotscript : MonoBehaviour
     void Update()
     {
         ManualLookActive = false;
-        if (player == null || !Application.isFocused || Time.timeScale == 0f)
+        if (player == null || !Application.isFocused || Time.timeScale == 0f ||
+            (cursorLock != null && !cursorLock.GameplayInputAllowed))
             return;
 
         Vector2 mouse = Mouse.current != null ? Mouse.current.delta.ReadValue() : Vector2.zero;
@@ -73,8 +85,8 @@ public class Camerapivotscript : MonoBehaviour
 
         // Mouse delta is already per-frame; stick deflection is a rate.
         Vector2 look = mouse * mouseSensitivity + stick * gamepadLookSpeed * Time.deltaTime;
-        Yaw = Mathf.Repeat(Yaw + look.x, 360f);
-        pitch = Mathf.Clamp(pitch + look.y * (invertY ? 1f : -1f), minimumPitch, maximumPitch);
+        targetYaw = Mathf.Repeat(targetYaw + look.x, 360f);
+        targetPitch = Mathf.Clamp(targetPitch + look.y * (invertY ? 1f : -1f), minimumPitch, maximumPitch);
         lastManualLookTime = Time.time;
         yawVelocity = 0f;
         recenteringAfterManualLook = true;
@@ -89,10 +101,22 @@ public class Camerapivotscript : MonoBehaviour
         // Positional lag or a horizontal offset would stretch the orbit during turns.
         transform.position = player.position + Vector3.up * targetHeightOffset;
 
-        if (!Application.isFocused || Time.timeScale == 0f)
-            return;
+        if (!Application.isFocused || Time.timeScale == 0f) return;
+        bool inputAllowed = cursorLock == null || cursorLock.GameplayInputAllowed;
+        if (inputAllowed)
+        {
+            Yaw = Mathf.SmoothDampAngle(Yaw, targetYaw, ref manualYawVelocity,
+                manualLookSmoothTime, Mathf.Infinity, Time.deltaTime);
+            pitch = Mathf.SmoothDampAngle(pitch, targetPitch, ref pitchVelocity,
+                manualLookSmoothTime, Mathf.Infinity, Time.deltaTime);
+        }
+        else
+        {
+            targetYaw = Yaw; targetPitch = pitch;
+            manualYawVelocity = pitchVelocity = 0f;
+        }
 
-        if (autoFollow && !ManualLookActive && Time.time - lastManualLookTime >= recenterDelay)
+        if (inputAllowed && autoFollow && !ManualLookActive && Time.time - lastManualLookTime >= recenterDelay)
         {
             // Always target the full facing angle; speed limits affect catch-up,
             // never the amount of rotation or the final behind-player alignment.
@@ -101,6 +125,8 @@ public class Camerapivotscript : MonoBehaviour
                 ref yawVelocity, Mathf.Max(0.01f, rotationDamping),
                 Mathf.Max(0f, speed), Time.deltaTime);
 
+            targetYaw = Yaw;
+            manualYawVelocity = 0f;
             if (Mathf.Abs(Mathf.DeltaAngle(Yaw, player.eulerAngles.y)) < 0.1f)
                 recenteringAfterManualLook = false;
         }

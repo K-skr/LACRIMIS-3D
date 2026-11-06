@@ -1,0 +1,15 @@
+Unity 6000.3.25f1; project G:/Unity Game Project/LACRIMIS-rats/Assets
+PASS: existing forest scene saved and open
+PASS: missing active scripts=0; mesh/material references assigned
+PASS: original Linear fog, start=3, end=35, color=#17262A
+PASS: 555 corridor capsule probes clear with continuous ground
+PASS: existing player/Cinemachine/FOV/feedback rig reused; no boss encounter
+Active transforms: 1214
+Mesh renderers: 796
+Unique meshes: 214
+Instanced triangles before culling: 561823
+Tree instances: 245
+Generated grass clumps: 7465
+Grass renderers: 177
+One shadow-casting light; grass and understory shadows disabled.
+Not yet tested: human gameplay, GPU frame times, standalone build. Loading transition intentionally absent.
