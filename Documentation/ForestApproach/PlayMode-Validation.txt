@@ -1,0 +1,11 @@
+PASS: forest traversal in Unity 6000.3.25f1
+Project: G:/Unity Game Project/LACRIMIS-rats/Assets
+Travelled authored route from Z=-43 to Z=48 using real CharacterController.Move
+Sampled rendered frames: 2458
+Maximum horizontal route drift: 0.000 m
+Ground present at reserved exit: True
+Camera/near-plane solid intersections: 0
+Runtime errors/exceptions: 0
+Mean Editor frame interval: 9.03 ms; 95th percentile: 13.36 ms
+Includes a scripted 1.5 m vertical arc and 720-degree end-point orbit through -30 to 65 degree pitch.
+This is an automated route/camera test, not human keyboard/mouse testing or a GPU/standalone performance benchmark.

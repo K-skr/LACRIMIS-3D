@@ -6,6 +6,15 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/ForestApproach.unity
+    guid: 22e71233868fc0f419183ed74d8d4dd6
+  - enabled: 1
+    path: Assets/Scenes/LoadingScreen.unity
+    guid: 346ebe377084cbf4283a92ef2cc88692
+  - enabled: 1
+    path: Assets/Scenes/BossArena.unity
+    guid: c9e17de0f8f9c4146b8b9b96e544dc5b
+  - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:

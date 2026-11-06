@@ -1,0 +1,20 @@
+Forest-to-boss integration in Unity 6000.3.25f1
+PASS: Non-player collider is ignored
+PASS: Near tree LOD0 renders
+PASS: Distant tree switches to LOD1
+PASS: Far tree renderers cull while its collider remains enabled
+PASS: Near grass batch renders
+PASS: Far grass batch is culled independently of camera far clip
+PASS: Correct player body activates gate exactly once; duplicate entry ignored
+PASS: Dedicated loading scene appears
+PASS: Loading screen was observed before arena activation
+PASS: Arena has one player, HUD and timing manager
+PASS: Arena has one camera Brain and one Cinemachine camera
+PASS: Forest and loading scene objects unload completely
+PASS: Existing arena entry spawn is safe and boss remains dormant
+PASS: Arena territory activates the original boss encounter and seals entrance
+PASS: Existing boss attack damages the player
+PASS: Existing player sword swing/hit detection damages boss
+PASS: Boss defeat retains existing victory and entrance reopening
+PASS: No runtime errors or exceptions during end-to-end check
+PASS: forest -> loading screen -> BossArena end-to-end integration. Screenshot captured=True
