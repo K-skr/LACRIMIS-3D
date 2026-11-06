@@ -1,0 +1,489 @@
+Project: G:/Unity Game Project/LACRIMIS-rats
+Branch: feat/arena-approach
+MODIFIED existing file: Assets/Scenes/ForestApproach.unity
+
+CREATED: Assets/Forest/Editor.meta
+CREATED: Assets/Forest/Editor/ForestApproachArtPass.cs
+CREATED: Assets/Forest/Editor/ForestApproachArtPass.cs.meta
+CREATED: Assets/Forest/Editor/ForestApproachPlayChecks.cs
+CREATED: Assets/Forest/Editor/ForestApproachPlayChecks.cs.meta
+CREATED: Assets/Forest/Editor/ForestApproachPolish.cs
+CREATED: Assets/Forest/Editor/ForestApproachPolish.cs.meta
+CREATED: Assets/Forest/Materials.meta
+CREATED: Assets/Forest/Materials/Bark Facet.mat
+CREATED: Assets/Forest/Materials/Bark Facet.mat.meta
+CREATED: Assets/Forest/Materials/Birch Charcoal Scars.mat
+CREATED: Assets/Forest/Materials/Birch Charcoal Scars.mat.meta
+CREATED: Assets/Forest/Materials/Bluegreen Birch Leaves.mat
+CREATED: Assets/Forest/Materials/Bluegreen Birch Leaves.mat.meta
+CREATED: Assets/Forest/Materials/Deep Broadleaf.mat
+CREATED: Assets/Forest/Materials/Deep Broadleaf.mat.meta
+CREATED: Assets/Forest/Materials/Dry Verge Grass.mat
+CREATED: Assets/Forest/Materials/Dry Verge Grass.mat.meta
+CREATED: Assets/Forest/Materials/Fern Fronds.mat
+CREATED: Assets/Forest/Materials/Fern Fronds.mat.meta
+CREATED: Assets/Forest/Materials/Forest Loam.mat
+CREATED: Assets/Forest/Materials/Forest Loam.mat.meta
+CREATED: Assets/Forest/Materials/Mossy Ground.mat
+CREATED: Assets/Forest/Materials/Mossy Ground.mat.meta
+CREATED: Assets/Forest/Materials/Muted Olive Leaves.mat
+CREATED: Assets/Forest/Materials/Muted Olive Leaves.mat.meta
+CREATED: Assets/Forest/Materials/Path Earth Facet.mat
+CREATED: Assets/Forest/Materials/Path Earth Facet.mat.meta
+CREATED: Assets/Forest/Materials/Short Woodland Grass.mat
+CREATED: Assets/Forest/Materials/Short Woodland Grass.mat.meta
+CREATED: Assets/Forest/Materials/Silver Birch Bark.mat
+CREATED: Assets/Forest/Materials/Silver Birch Bark.mat.meta
+CREATED: Assets/Forest/Materials/Umber Bark.mat
+CREATED: Assets/Forest/Materials/Umber Bark.mat.meta
+CREATED: Assets/Forest/Materials/VeiledWoodAtmosphere.asset
+CREATED: Assets/Forest/Materials/VeiledWoodAtmosphere.asset.meta
+CREATED: Assets/Forest/Materials/Weathered Slate.mat
+CREATED: Assets/Forest/Materials/Weathered Slate.mat.meta
+CREATED: Assets/Forest/Materials/Wild Grass.mat
+CREATED: Assets/Forest/Materials/Wild Grass.mat.meta
+CREATED: Assets/Forest/Materials/Woodland Leaf Facet.mat
+CREATED: Assets/Forest/Materials/Woodland Leaf Facet.mat.meta
+CREATED: Assets/Forest/Materials/Worn Woodland Path.mat
+CREATED: Assets/Forest/Materials/Worn Woodland Path.mat.meta
+CREATED: Assets/Forest/Meshes.meta
+CREATED: Assets/Forest/Meshes/Clearing-42.asset
+CREATED: Assets/Forest/Meshes/Clearing-42.asset.meta
+CREATED: Assets/Forest/Meshes/Clearing44.asset
+CREATED: Assets/Forest/Meshes/Clearing44.asset.meta
+CREATED: Assets/Forest/Meshes/Clearing5.asset
+CREATED: Assets/Forest/Meshes/Clearing5.asset.meta
+CREATED: Assets/Forest/Meshes/FallenBranch.asset
+CREATED: Assets/Forest/Meshes/FallenBranch.asset.meta
+CREATED: Assets/Forest/Meshes/ForestLeafLitter.asset
+CREATED: Assets/Forest/Meshes/ForestLeafLitter.asset.meta
+CREATED: Assets/Forest/Meshes/Grass0-Blades.asset
+CREATED: Assets/Forest/Meshes/Grass0-Blades.asset.meta
+CREATED: Assets/Forest/Meshes/Grass1-Blades.asset
+CREATED: Assets/Forest/Meshes/Grass1-Blades.asset.meta
+CREATED: Assets/Forest/Meshes/Grass2-Blades.asset
+CREATED: Assets/Forest/Meshes/Grass2-Blades.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-1_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-1_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-1_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-1_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-1_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-1_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-2_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-2_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-2_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-2_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-2_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-2_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-3_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-3_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-3_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-3_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-3_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-3_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-4_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-4_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-4_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-4_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-4_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-4_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-5_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-5_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-5_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-5_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-5_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_-5_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_0_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_0_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_0_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_0_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_0_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_0_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_1_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_1_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_1_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_1_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_1_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_1_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_2_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_2_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_2_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_2_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_2_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_2_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_3_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_3_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_3_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_3_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_3_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_3_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_4_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_4_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_4_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_4_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_4_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-1_4_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-1_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-1_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-1_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-1_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-2_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-2_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-2_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-2_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-3_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-3_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-3_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-3_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-4_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-4_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-4_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-4_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-5_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-5_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-5_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_-5_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_0_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_0_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_0_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_0_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_1_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_1_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_1_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_1_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_2_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_2_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_2_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_2_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_3_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_3_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_3_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_3_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_4_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_4_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_4_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-2_4_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-1_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-1_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-1_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-1_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-2_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-2_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-2_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-2_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-3_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-3_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-3_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-3_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-4_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-4_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-4_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-4_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-5_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-5_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-5_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_-5_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_0_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_0_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_0_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_0_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_1_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_1_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_1_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_1_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_2_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_2_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_2_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_2_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_3_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_3_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_3_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_3_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_4_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_4_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_4_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-3_4_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-1_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-1_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-1_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-1_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-2_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-2_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-2_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-2_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-3_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-3_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-3_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-3_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-4_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-4_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-4_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-4_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-5_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_-5_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_0_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_0_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_0_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_0_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_1_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_1_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_1_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_1_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_2_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_2_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_2_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_2_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_3_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_3_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_3_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_3_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_4_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_4_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_4_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_-4_4_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-1_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-1_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-1_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-1_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-1_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-1_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-2_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-2_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-2_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-2_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-2_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-2_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-3_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-3_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-3_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-3_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-3_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-3_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-4_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-4_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-4_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-4_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-4_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-4_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-5_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-5_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-5_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-5_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-5_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_-5_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_0_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_0_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_0_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_0_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_0_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_0_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_1_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_1_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_1_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_1_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_2_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_2_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_2_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_2_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_3_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_3_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_3_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_3_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_3_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_3_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_4_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_4_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_4_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_4_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_4_2.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_0_4_2.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-1_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-1_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-1_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-1_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-2_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-2_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-2_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-2_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-3_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-3_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-3_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-3_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-4_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-4_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-4_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-4_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-5_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-5_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-5_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_-5_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_0_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_0_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_0_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_0_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_1_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_1_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_1_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_1_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_2_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_2_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_2_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_2_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_3_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_3_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_3_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_3_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_4_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_4_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_4_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_1_4_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-1_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-1_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-1_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-1_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-2_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-2_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-2_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-2_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-3_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-3_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-3_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-3_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-4_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-4_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-4_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-4_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-5_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-5_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-5_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_-5_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_0_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_0_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_0_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_0_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_1_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_1_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_1_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_1_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_2_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_2_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_2_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_2_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_3_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_3_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_3_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_3_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_4_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_4_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_4_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_2_4_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-1_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-1_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-1_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-1_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-2_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-2_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-2_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-2_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-3_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-3_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-3_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-3_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-4_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-4_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-4_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-4_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-5_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-5_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-5_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_-5_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_0_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_0_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_0_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_0_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_1_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_1_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_1_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_1_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_2_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_2_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_2_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_2_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_3_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_3_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_3_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_3_1.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_4_0.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_4_0.asset.meta
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_4_1.asset
+CREATED: Assets/Forest/Meshes/GrassChunks/GrassSector_3_4_1.asset.meta
+CREATED: Assets/Forest/Meshes/HazelUnderstory.asset
+CREATED: Assets/Forest/Meshes/HazelUnderstory.asset.meta
+CREATED: Assets/Forest/Meshes/LoamBank0.asset
+CREATED: Assets/Forest/Meshes/LoamBank0.asset.meta
+CREATED: Assets/Forest/Meshes/LoamBank1.asset
+CREATED: Assets/Forest/Meshes/LoamBank1.asset.meta
+CREATED: Assets/Forest/Meshes/LoamBank2.asset
+CREATED: Assets/Forest/Meshes/LoamBank2.asset.meta
+CREATED: Assets/Forest/Meshes/MossSlate.asset
+CREATED: Assets/Forest/Meshes/MossSlate.asset.meta
+CREATED: Assets/Forest/Meshes/PathVerges.asset
+CREATED: Assets/Forest/Meshes/PathVerges.asset.meta
+CREATED: Assets/Forest/Meshes/Tree0-Branchwork.asset
+CREATED: Assets/Forest/Meshes/Tree0-Branchwork.asset.meta
+CREATED: Assets/Forest/Meshes/Tree0-Canopy.asset
+CREATED: Assets/Forest/Meshes/Tree0-Canopy.asset.meta
+CREATED: Assets/Forest/Meshes/Tree1-Branchwork.asset
+CREATED: Assets/Forest/Meshes/Tree1-Branchwork.asset.meta
+CREATED: Assets/Forest/Meshes/Tree1-Canopy.asset
+CREATED: Assets/Forest/Meshes/Tree1-Canopy.asset.meta
+CREATED: Assets/Forest/Meshes/Tree2-Branchwork.asset
+CREATED: Assets/Forest/Meshes/Tree2-Branchwork.asset.meta
+CREATED: Assets/Forest/Meshes/Tree2-Canopy.asset
+CREATED: Assets/Forest/Meshes/Tree2-Canopy.asset.meta
+CREATED: Assets/Forest/Meshes/Tree3-Branchwork.asset
+CREATED: Assets/Forest/Meshes/Tree3-Branchwork.asset.meta
+CREATED: Assets/Forest/Meshes/WindingPath.asset
+CREATED: Assets/Forest/Meshes/WindingPath.asset.meta
+CREATED: Assets/Forest/Meshes/WoodlandFern.asset
+CREATED: Assets/Forest/Meshes/WoodlandFern.asset.meta
+CREATED: Assets/Forest/Prefabs.meta
+CREATED: Assets/Forest/Prefabs/Fern - Woodland Fan.prefab
+CREATED: Assets/Forest/Prefabs/Fern - Woodland Fan.prefab.meta
+CREATED: Assets/Forest/Prefabs/Grass A - Short Woodland.prefab
+CREATED: Assets/Forest/Prefabs/Grass A - Short Woodland.prefab.meta
+CREATED: Assets/Forest/Prefabs/Grass B - Tall Wild.prefab
+CREATED: Assets/Forest/Prefabs/Grass B - Tall Wild.prefab.meta
+CREATED: Assets/Forest/Prefabs/Grass C - Sparse Dry.prefab
+CREATED: Assets/Forest/Prefabs/Grass C - Sparse Dry.prefab.meta
+CREATED: Assets/Forest/Prefabs/Log - Fallen Branch.prefab
+CREATED: Assets/Forest/Prefabs/Log - Fallen Branch.prefab.meta
+CREATED: Assets/Forest/Prefabs/Rock - Faceted Moss Slate.prefab
+CREATED: Assets/Forest/Prefabs/Rock - Faceted Moss Slate.prefab.meta
+CREATED: Assets/Forest/Prefabs/Shrub - Hazel Understory.prefab
+CREATED: Assets/Forest/Prefabs/Shrub - Hazel Understory.prefab.meta
+CREATED: Assets/Forest/Prefabs/Tree A - Tall Broadleaf.prefab
+CREATED: Assets/Forest/Prefabs/Tree A - Tall Broadleaf.prefab.meta
+CREATED: Assets/Forest/Prefabs/Tree B - Silver Birch.prefab
+CREATED: Assets/Forest/Prefabs/Tree B - Silver Birch.prefab.meta
+CREATED: Assets/Forest/Prefabs/Tree C - Twisted Elder.prefab
+CREATED: Assets/Forest/Prefabs/Tree C - Twisted Elder.prefab.meta
+CREATED: Assets/Forest/Prefabs/Tree D - Dead Watcher.prefab
+CREATED: Assets/Forest/Prefabs/Tree D - Dead Watcher.prefab.meta
+CREATED: Documentation/ForestApproach/01-Arrival.png
+CREATED: Documentation/ForestApproach/02-Woodland.png
+CREATED: Documentation/ForestApproach/03-Threshold.png
+CREATED: Documentation/ForestApproach/Files.txt
+CREATED: Documentation/ForestApproach/PlayMode-Validation.txt
+CREATED: Documentation/ForestApproach/Protected-Files.json
+CREATED: Documentation/ForestApproach/README.md
+CREATED: Documentation/ForestApproach/Validation.txt
+
+PRESERVED existing Forest files:
+UNCHANGED: Assets/Forest/DarkForestGround.mat
+UNCHANGED: Assets/Forest/DarkForestGround.mat.meta
+
+Ignored local checkpoint: Library/ForestApproach-before-art-pass.unity
+Ignored initial audit: Library/ForestApproach-Before.json
+Unity also updates ignored Library, Temp, Logs and editor-local caches while importing and testing.

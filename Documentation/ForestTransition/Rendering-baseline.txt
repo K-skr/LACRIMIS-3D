@@ -1,0 +1,5 @@
+Forest render benchmark: baseline
+Identical three camera poses, 30 warmup frames and 90 measured frames each. Unity Editor Game-view counters, not standalone GPU timings.
+Z=-35: mean triangles=1359269; batches=936.5; drawCalls=3294.1; frame interval=3.80 ms
+Z=0: mean triangles=1331574; batches=806.8; drawCalls=3166.6; frame interval=2.78 ms
+Z=35: mean triangles=468056; batches=428.2; drawCalls=1103.8; frame interval=2.36 ms

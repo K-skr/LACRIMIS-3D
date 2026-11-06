@@ -1,0 +1,7 @@
+Tree LOD mesh triangle counts (original -> simplified)
+Tree0-Branchwork: 764 -> 264
+Tree0-Canopy: 648 -> 480
+Tree1-Branchwork: 708 -> 196
+Tree1-Canopy: 576 -> 286
+Tree2-Branchwork: 820 -> 376
+Tree2-Canopy: 720 -> 580
