@@ -1,0 +1,8 @@
+PASS: forest transition setup
+Project: G:/Unity Game Project/LACRIMIS-rats/Assets
+Fog: Linear, 2.5..29, #17262A
+Native LODGroups: 411
+Active colliders: 302; path probes clear: 183
+Main Camera far clip: 48
+Active build scene order: Assets/Scenes/ForestApproach.unity -> Assets/Scenes/LoadingScreen.unity -> Assets/Scenes/BossArena.unity -> Assets/Scenes/SampleScene.unity
+No missing scene scripts; gate references assigned. No custom per-object distance Update scripts.

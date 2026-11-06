@@ -1,0 +1,72 @@
+Project: G:\Unity Game Project\LACRIMIS-rats Branch: feat/arena-approach Complete per-file inventory for the forest optimization/transition request. 
+MODIFIED: Assets/Forest/Editor/ForestApproachArtPass.cs
+MODIFIED: Assets/Forest/Editor/ForestApproachPlayChecks.cs
+MODIFIED: Assets/Forest/Materials/Bluegreen Birch Leaves.mat
+MODIFIED: Assets/Forest/Materials/Deep Broadleaf.mat
+MODIFIED: Assets/Forest/Materials/Path Earth Facet.mat
+MODIFIED: Assets/Forest/Materials/Short Woodland Grass.mat
+MODIFIED: Assets/Forest/Materials/Wild Grass.mat
+MODIFIED: Assets/Forest/Materials/Woodland Leaf Facet.mat
+MODIFIED: Assets/Forest/Materials/Worn Woodland Path.mat
+MODIFIED: Assets/Forest/Prefabs/Tree A - Tall Broadleaf.prefab
+MODIFIED: Assets/Forest/Prefabs/Tree B - Silver Birch.prefab
+MODIFIED: Assets/Forest/Prefabs/Tree C - Twisted Elder.prefab
+MODIFIED: Assets/Forest/Prefabs/Tree D - Dead Watcher.prefab
+MODIFIED: Assets/Scenes/ForestApproach.unity
+MODIFIED: Documentation/ForestApproach/README.md
+MODIFIED: ProjectSettings/EditorBuildSettings.asset
+CREATED: Assets/Forest/Editor/ForestApproachIntegration.cs
+CREATED: Assets/Forest/Editor/ForestApproachIntegration.cs.meta
+CREATED: Assets/Forest/Editor/ForestRenderBenchmark.cs
+CREATED: Assets/Forest/Editor/ForestRenderBenchmark.cs.meta
+CREATED: Assets/Forest/Editor/ForestTransitionChecks.cs
+CREATED: Assets/Forest/Editor/ForestTransitionChecks.cs.meta
+CREATED: Assets/Forest/Materials/Gate - Basalt.mat
+CREATED: Assets/Forest/Materials/Gate - Basalt.mat.meta
+CREATED: Assets/Forest/Materials/Gate - Faded Runes.mat
+CREATED: Assets/Forest/Materials/Gate - Faded Runes.mat.meta
+CREATED: Assets/Forest/Materials/Gate - Ominous Veil.mat
+CREATED: Assets/Forest/Materials/Gate - Ominous Veil.mat.meta
+CREATED: Assets/Forest/Materials/Gate - Worn Edges.mat
+CREATED: Assets/Forest/Materials/Gate - Worn Edges.mat.meta
+CREATED: Assets/Forest/Meshes/Gate-Arch-Voussoirs.asset
+CREATED: Assets/Forest/Meshes/Gate-Arch-Voussoirs.asset.meta
+CREATED: Assets/Forest/Meshes/Gate-Interior-Veil.asset
+CREATED: Assets/Forest/Meshes/Gate-Interior-Veil.asset.meta
+CREATED: Assets/Forest/Meshes/LOD.meta
+CREATED: Assets/Forest/Meshes/LOD/Tree0-Branchwork-LOD1.asset
+CREATED: Assets/Forest/Meshes/LOD/Tree0-Branchwork-LOD1.asset.meta
+CREATED: Assets/Forest/Meshes/LOD/Tree0-Canopy-LOD1.asset
+CREATED: Assets/Forest/Meshes/LOD/Tree0-Canopy-LOD1.asset.meta
+CREATED: Assets/Forest/Meshes/LOD/Tree1-Branchwork-LOD1.asset
+CREATED: Assets/Forest/Meshes/LOD/Tree1-Branchwork-LOD1.asset.meta
+CREATED: Assets/Forest/Meshes/LOD/Tree1-Canopy-LOD1.asset
+CREATED: Assets/Forest/Meshes/LOD/Tree1-Canopy-LOD1.asset.meta
+CREATED: Assets/Forest/Meshes/LOD/Tree2-Branchwork-LOD1.asset
+CREATED: Assets/Forest/Meshes/LOD/Tree2-Branchwork-LOD1.asset.meta
+CREATED: Assets/Forest/Meshes/LOD/Tree2-Canopy-LOD1.asset
+CREATED: Assets/Forest/Meshes/LOD/Tree2-Canopy-LOD1.asset.meta
+CREATED: Assets/Forest/Prefabs/Gate - The Hunger Threshold.prefab
+CREATED: Assets/Forest/Prefabs/Gate - The Hunger Threshold.prefab.meta
+CREATED: Assets/Forest/Scripts.meta
+CREATED: Assets/Forest/Scripts/ForestExitDoor.cs
+CREATED: Assets/Forest/Scripts/ForestExitDoor.cs.meta
+CREATED: Assets/Forest/Scripts/ForestLoadingScreen.cs
+CREATED: Assets/Forest/Scripts/ForestLoadingScreen.cs.meta
+CREATED: Assets/Scenes/LoadingScreen.unity
+CREATED: Assets/Scenes/LoadingScreen.unity.meta
+CREATED: Documentation/ForestTransition/Ancient-Gateway.png
+CREATED: Documentation/ForestTransition/End-To-End-Validation.txt
+CREATED: Documentation/ForestTransition/Files.txt
+CREATED: Documentation/ForestTransition/Forest-Fog-Optimized.png
+CREATED: Documentation/ForestTransition/Loading-Screen.png
+CREATED: Documentation/ForestTransition/LOD-Meshes.txt
+CREATED: Documentation/ForestTransition/Protected-Files.json
+CREATED: Documentation/ForestTransition/README.md
+CREATED: Documentation/ForestTransition/Rendering-baseline.txt
+CREATED: Documentation/ForestTransition/Rendering-optimized.txt
+CREATED: Documentation/ForestTransition/Setup-Validation.txt
+
+Original forest meshes and grass distribution assets unchanged.
+Boss scene, its metadata, original gameplay scripts and package hashes unchanged.
+Unity also updates ignored Library/Logs/Temp caches. Local checkpoints: Library/ForestTransition-before.unity and ForestTransition-Before.json.

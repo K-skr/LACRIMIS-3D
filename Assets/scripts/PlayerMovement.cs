@@ -18,6 +18,9 @@ public class PlayerMovement : MonoBehaviour
     [Range(0f, 1f)] public float airControl = 0.6f;
 
     private Vector3 horizontalVelocity;
+    public event System.Action<float> Landed;
+    public float PlanarSpeed { get; private set; }
+    private CursorLockController cursorLock;
 
     [Header("Gravity")]
     public float gravity = -25f;
@@ -52,6 +55,10 @@ public class PlayerMovement : MonoBehaviour
     private bool wasGroundedAfterMove;
     private float airborneTime;
     private float maximumFallSpeed;
+    [Tooltip("Minimum vertical drop from the airborne peak for camera feedback. Filters stairs and contact jitter without changing jump recovery.")]
+    [Min(0f)] public float minimumFeedbackDrop = 0.35f;
+    private float airbornePeakY;
+    private float lastAirborneFallSpeed;
     private float landingRecoveryRemaining;
 
     [Header("Ground Check")]
@@ -75,6 +82,7 @@ public class PlayerMovement : MonoBehaviour
     void Awake()
     {
         controller = GetComponent<CharacterController>();
+        cursorLock = GetComponent<CursorLockController>();
         animator = GetComponentInChildren<Animator>();
         health = GetComponent<PlayerHealth>();
 
@@ -96,8 +104,11 @@ public class PlayerMovement : MonoBehaviour
         wasGroundedAfterMove = false;
         airborneTime = 0f;
         maximumFallSpeed = 0f;
+        lastAirborneFallSpeed = 0f;
+        airbornePeakY = transform.position.y;
         hadMovementInput = false;
         horizontalVelocity = Vector3.zero;
+        PlanarSpeed = 0f;
     }
 
     void Update()
@@ -123,7 +134,9 @@ public class PlayerMovement : MonoBehaviour
 
         // A dead player ignores input but keeps gravity, so it never hangs in the air.
         bool dead = health != null && health.IsDead;
-        bool jumpPressed = !dead && Keyboard.current.spaceKey.wasPressedThisFrame;
+        bool acceptInput = !dead && Application.isFocused &&
+            (cursorLock == null || cursorLock.GameplayInputAllowed);
+        bool jumpPressed = acceptInput && Keyboard.current.spaceKey.wasPressedThisFrame;
         bool jumpHeld = !dead && Keyboard.current.spaceKey.isPressed;
         if (jumpPressed)
             jumpBufferTimeRemaining = Mathf.Max(0f, jumpBufferTime);
@@ -147,7 +160,7 @@ public class PlayerMovement : MonoBehaviour
         if (Keyboard.current.aKey.isPressed) input.x -= 1;
         if (Keyboard.current.dKey.isPressed) input.x += 1;
 
-        input = dead ? Vector2.zero : input.normalized;
+        input = acceptInput ? input.normalized : Vector2.zero;
 
         Vector3 forward = cameraTransform.forward;
         Vector3 right = cameraTransform.right;
@@ -180,6 +193,11 @@ public class PlayerMovement : MonoBehaviour
         if (!wasGroundedAfterMove)
             rate *= airControl;
         horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, rate * deltaTime);
+
+        // Capture before the anticipatory ground ray can replace falling speed
+        // with the -2 ground-stick velocity. Keep it until actual Move contact.
+        float beforeGroundingFallSpeed = Mathf.Max(0f, -verticalVelocity);
+        if (!groundStateInitialized || wasGroundedAfterMove) airbornePeakY = transform.position.y;
 
         // Gravity
         if (isGrounded)
@@ -228,6 +246,8 @@ public class PlayerMovement : MonoBehaviour
         Vector3 velocity = horizontalVelocity;
         velocity.y = verticalVelocity;
 
+        float impactFallSpeed = !isGrounded ? Mathf.Max(0f, -verticalVelocity) :
+            Mathf.Max(beforeGroundingFallSpeed, lastAirborneFallSpeed);
         CollisionFlags collisions = controller.Move(velocity * Time.deltaTime);
 
         // Hitting a ceiling ends the rise instead of pinning the player there.
@@ -244,6 +264,9 @@ public class PlayerMovement : MonoBehaviour
             maximumFallSpeed >= minimumLandingFallSpeed)
         {
             landingRecoveryRemaining = Mathf.Max(0f, landingRecoveryDuration);
+            if (airbornePeakY - transform.position.y >= minimumFeedbackDrop &&
+                impactFallSpeed >= minimumLandingFallSpeed)
+                Landed?.Invoke(impactFallSpeed);
         }
 
         groundStateInitialized = true;
@@ -259,11 +282,14 @@ public class PlayerMovement : MonoBehaviour
                 bufferedJumpReady = true;
             airborneTime = 0f;
             maximumFallSpeed = 0f;
+            lastAirborneFallSpeed = 0f;
         }
         else
         {
             airborneTime += Time.deltaTime;
             maximumFallSpeed = Mathf.Max(maximumFallSpeed, -verticalVelocity);
+            airbornePeakY = Mathf.Max(airbornePeakY, transform.position.y);
+            lastAirborneFallSpeed = impactFallSpeed;
         }
 
         // Rotate toward movement
@@ -279,6 +305,10 @@ public class PlayerMovement : MonoBehaviour
             );
         }
 
+        Vector3 actualVelocity = controller.velocity;
+        actualVelocity.y = 0f;
+        PlanarSpeed = actualVelocity.magnitude;
+
         // Animator
         // FIX: Prevent errors if Animator is missing
         if (animator != null)
@@ -286,10 +316,10 @@ public class PlayerMovement : MonoBehaviour
             // The player turns to face its movement, so the blend tree needs the
             // direction relative to the character, not the raw keys. Raw keys
             // played strafe and backpedal clips while the body faced the way it walked.
-            Vector3 localMove = transform.InverseTransformDirection(horizontalVelocity) / Mathf.Max(moveSpeed, 0.01f);
+            Vector3 localMove = transform.InverseTransformDirection(actualVelocity) / Mathf.Max(moveSpeed, 0.01f);
             animator.SetFloat("Horizontal", localMove.x, 0.1f, Time.deltaTime);
             animator.SetFloat("Vertical", localMove.z, 0.1f, Time.deltaTime);
-            animator.SetFloat("Speed", horizontalVelocity.magnitude / Mathf.Max(moveSpeed, 0.01f));
+            animator.SetFloat("Speed", PlanarSpeed / Mathf.Max(moveSpeed, 0.01f), 0.1f, deltaTime);
             animator.SetBool("Grounded", groundedAfterMove);
             animator.SetFloat("VerticalVelocity", verticalVelocity);
         }
