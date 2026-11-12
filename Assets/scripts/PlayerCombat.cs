@@ -4,9 +4,13 @@ using UnityEngine.InputSystem;
 
 // The player's attack: input, hit detection and damage. It doesn't care what
 // moves the weapon. With placeholderSwing empty it fires the Animator's "Attack"
-// trigger, and Animation Events on the attack clip call OpenHitWindow,
+// trigger, and Animation Events on the attack clips call OpenHitWindow,
 // CloseHitWindow and FinishAttack. Hits are checked along the line from
 // bladeStart to bladeEnd, along the sword's blade.
+//
+// The attack is a two-part combo. A click plays the first attack; clicking
+// again before it ends carries straight on into the second. The first clip's
+// ComboPoint event decides which: chain on, or finish.
 public class PlayerCombat : MonoBehaviour
 {
     [Header("Weapon")]
@@ -33,6 +37,8 @@ public class PlayerCombat : MonoBehaviour
     public PlaceholderSwordSwing placeholderSwing;
     [Tooltip("Animator trigger for the swing when there's no placeholder.")]
     public string attackTrigger = "Attack";
+    [Tooltip("Animator trigger that carries the first attack on into the second.")]
+    public string comboTrigger = "Attack2";
     [Tooltip("Seconds after which an animated attack counts as finished even if its FinishAttack event never fired, for example because the clip was interrupted.")]
     [Min(0.1f)] public float attackTimeout = 2.5f;
 
@@ -66,6 +72,9 @@ public class PlayerCombat : MonoBehaviour
     private Animator animator;
     private PlayerHealth health;
     private bool attacking;
+    // 1 during the first attack, 2 during the second.
+    private int comboStage;
+    private bool comboQueued;
     private float attackStartedAt;
     private bool hitWindowOpen;
     private Vector3 lastBladeStart;
@@ -91,6 +100,9 @@ public class PlayerCombat : MonoBehaviour
             FinishAttack();
         if (!attacking && AttackPressed() && (health == null || !health.IsDead))
             StartAttack(defaultAttackIsHeavy ? HitstopManager.ImpactKind.Heavy : HitstopManager.ImpactKind.Normal);
+        // A click during the first attack asks for the second.
+        else if (attacking && comboStage == 1 && !comboQueued && AttackPressed())
+            comboQueued = true;
         if (attacking)
             Lunge(Time.deltaTime);
         if (hitWindowOpen)
@@ -174,6 +186,8 @@ public class PlayerCombat : MonoBehaviour
     {
         impactThisSwing = kind;
         attacking = true;
+        comboStage = 1;
+        comboQueued = false;
         attackStartedAt = Time.time;
         hitThisSwing.Clear();
         if (placeholderSwing != null && placeholderSwing.isActiveAndEnabled)
@@ -188,6 +202,29 @@ public class PlayerCombat : MonoBehaviour
             lungeTarget = FindLungeTarget();
             lungeLeft = lungeDistance;
         }
+    }
+
+    // Called by an Animation Event near the end of the first attack. Carries on
+    // into the second attack if the player clicked again, or else finishes.
+    public void ComboPoint()
+    {
+        if (!attacking || comboStage != 1)
+            return;
+        if (!comboQueued || animator == null)
+        {
+            FinishAttack();
+            return;
+        }
+        comboStage = 2;
+        comboQueued = false;
+        hitWindowOpen = false;
+        // A new swing: it can hit the same enemy again, and gets its own step in.
+        hitThisSwing.Clear();
+        attackStartedAt = Time.time;
+        animator.SetTrigger(comboTrigger);
+        RestrictMovement(attackMoveMultiplier);
+        lungeTarget = FindLungeTarget();
+        lungeLeft = lungeDistance;
     }
 
     // These three are called by the placeholder, or by Animation Events on a real clip.
@@ -214,6 +251,10 @@ public class PlayerCombat : MonoBehaviour
     {
         hitWindowOpen = false;
         attacking = false;
+        comboStage = 0;
+        comboQueued = false;
+        if (animator != null && !string.IsNullOrEmpty(comboTrigger))
+            animator.ResetTrigger(comboTrigger);
         lungeTarget = null;
         lungeLeft = 0f;
         if (movement != null)
