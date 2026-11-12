@@ -105,6 +105,8 @@ public class RatAI : MonoBehaviour
     [Min(0f)] public float seenPenalty = 0.3f;
     [Tooltip("Lost at zero health, scaled by how hurt it is.")]
     [Min(0f)] public float hurtPenalty = 0.4f;
+    [Tooltip("Lost when the player is running at full speed, scaled by how fast they're going. A moving target is hard to catch.")]
+    [Min(0f)] public float runningPenalty = 0.35f;
     [Tooltip("At most this many rats attack at once, across the whole pack.")]
     [Min(1)] public int maxAttackers = 2;
     [Tooltip("Seconds after an attack before this rat can attack again.")]
@@ -738,6 +740,8 @@ public class RatAI : MonoBehaviour
             score -= seenPenalty;
         if (health != null)
             score -= hurtPenalty * (1f - health.Fraction);
+        if (playerMovement != null && playerMovement.moveSpeed > 0f)
+            score -= runningPenalty * Mathf.Clamp01(playerMovement.PlanarSpeed / playerMovement.moveSpeed);
 
         if (score < attackThreshold)
             return;
