@@ -3,12 +3,10 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // The player's attack: input, hit detection and damage. It doesn't care what
-// moves the weapon. Today that's PlaceholderSwordSwing. To use a real animation:
-//   1. Put the real weapon on the hand bone, and point bladeStart and bladeEnd at
-//      empty objects at its base and tip.
-//   2. Delete the placeholder sword and leave placeholderSwing empty.
-//   3. Add an "Attack" trigger and swing state to the Animator, and add Animation
-//      Events to the clip calling OpenHitWindow, CloseHitWindow and FinishAttack.
+// moves the weapon. With placeholderSwing empty it fires the Animator's "Attack"
+// trigger, and Animation Events on the attack clip call OpenHitWindow,
+// CloseHitWindow and FinishAttack. Hits are checked along the line from
+// bladeStart to bladeEnd, which today runs between the player's fists.
 public class PlayerCombat : MonoBehaviour
 {
     [Header("Weapon")]
@@ -24,6 +22,8 @@ public class PlayerCombat : MonoBehaviour
     public PlaceholderSwordSwing placeholderSwing;
     [Tooltip("Animator trigger for the swing when there's no placeholder.")]
     public string attackTrigger = "Attack";
+    [Tooltip("Seconds after which an animated attack counts as finished even if its FinishAttack event never fired, for example because the clip was interrupted.")]
+    [Min(0.1f)] public float attackTimeout = 2.5f;
 
     // A fast swing moves far between frames, so the check sweeps from last
     // frame's blade position to this one.
@@ -39,9 +39,11 @@ public class PlayerCombat : MonoBehaviour
     [SerializeField] private bool defaultAttackIsHeavy;
     private HitstopManager.ImpactKind impactThisSwing;
     private CursorLockController cursorLock;
+    private PlayerFoodPickup food;
     private Animator animator;
     private PlayerHealth health;
     private bool attacking;
+    private float attackStartedAt;
     private bool hitWindowOpen;
     private Vector3 lastBladeStart;
     private Vector3 lastBladeEnd;
@@ -51,11 +53,17 @@ public class PlayerCombat : MonoBehaviour
         animator = GetComponentInChildren<Animator>();
         cursorLock = GetComponent<CursorLockController>();
         health = GetComponent<PlayerHealth>();
+        food = GetComponent<PlayerFoodPickup>();
     }
+
+    // Read by enemies: an attacking player makes noise and is busy.
+    public bool IsAttacking => attacking;
 
     void Update()
     {
         if (Time.deltaTime <= 0f) return;
+        if (attacking && Time.time - attackStartedAt > attackTimeout)
+            FinishAttack();
         if (!attacking && AttackPressed() && (health == null || !health.IsDead))
             StartAttack(defaultAttackIsHeavy ? HitstopManager.ImpactKind.Heavy : HitstopManager.ImpactKind.Normal);
         if (hitWindowOpen)
@@ -65,6 +73,8 @@ public class PlayerCombat : MonoBehaviour
     bool AttackPressed()
     {
         if (!Application.isFocused || (cursorLock != null && !cursorLock.GameplayInputAllowed)) return false;
+        // Both hands are full while eating.
+        if (food != null && food.IsEating) return false;
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             return true;
         return Gamepad.current != null && Gamepad.current.buttonWest.wasPressedThisFrame;
@@ -78,7 +88,7 @@ public class PlayerCombat : MonoBehaviour
 
     void TryStartImpactAttack(HitstopManager.ImpactKind kind)
     {
-        if (!attacking && Time.deltaTime > 0f && Application.isFocused &&
+        if (!attacking && Time.deltaTime > 0f && Application.isFocused && (food == null || !food.IsEating) &&
             (cursorLock == null || cursorLock.GameplayInputAllowed) &&
             (health == null || !health.IsDead)) StartAttack(kind);
     }
@@ -87,6 +97,7 @@ public class PlayerCombat : MonoBehaviour
     {
         impactThisSwing = kind;
         attacking = true;
+        attackStartedAt = Time.time;
         hitThisSwing.Clear();
         if (placeholderSwing != null && placeholderSwing.isActiveAndEnabled)
             placeholderSwing.Play(this);
@@ -125,7 +136,9 @@ public class PlayerCombat : MonoBehaviour
             int count = Physics.OverlapCapsuleNonAlloc(
                 Vector3.Lerp(lastBladeStart, bladeStart.position, k),
                 Vector3.Lerp(lastBladeEnd, bladeEnd.position, k),
-                hitRadius, touched, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+                // Triggers count, so a boss can have a hurtbox shaped to its body
+                // that doesn't change how it collides.
+                hitRadius, touched, Physics.AllLayers, QueryTriggerInteraction.Collide);
             for (int i = 0; i < count; i++)
             {
                 BossHealth target = touched[i].GetComponentInParent<BossHealth>();

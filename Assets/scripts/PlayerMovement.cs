@@ -20,6 +20,8 @@ public class PlayerMovement : MonoBehaviour
     private Vector3 horizontalVelocity;
     public event System.Action<float> Landed;
     public float PlanarSpeed { get; private set; }
+    // Set while the player is busy with something that roots them, such as eating.
+    public bool MovementLocked { get; set; }
     private CursorLockController cursorLock;
 
     [Header("Gravity")]
@@ -134,7 +136,7 @@ public class PlayerMovement : MonoBehaviour
 
         // A dead player ignores input but keeps gravity, so it never hangs in the air.
         bool dead = health != null && health.IsDead;
-        bool acceptInput = !dead && Application.isFocused &&
+        bool acceptInput = !dead && !MovementLocked && Application.isFocused &&
             (cursorLock == null || cursorLock.GameplayInputAllowed);
         bool jumpPressed = acceptInput && Keyboard.current.spaceKey.wasPressedThisFrame;
         bool jumpHeld = !dead && Keyboard.current.spaceKey.isPressed;

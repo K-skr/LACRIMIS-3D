@@ -35,6 +35,21 @@ public class PlayerHealth : MonoBehaviour
             Died?.Invoke();
     }
 
+    // Health worn away by the surroundings, such as the forest. Unlike
+    // TakeDamage it isn't a hit, so it doesn't shake the camera or make the
+    // player drop food they're eating.
+    public void Drain(float amount)
+    {
+        if (IsDead || amount <= 0f)
+            return;
+
+        currentHealth = Mathf.Max(0f, currentHealth - amount);
+        HealthChanged?.Invoke(currentHealth, maxHealth);
+
+        if (IsDead)
+            Died?.Invoke();
+    }
+
     public void Heal(float amount)
     {
         if (IsDead || amount <= 0f)
