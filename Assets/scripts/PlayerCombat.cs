@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 // moves the weapon. With placeholderSwing empty it fires the Animator's "Attack"
 // trigger, and Animation Events on the attack clip call OpenHitWindow,
 // CloseHitWindow and FinishAttack. Hits are checked along the line from
-// bladeStart to bladeEnd, which today runs between the player's fists.
+// bladeStart to bladeEnd, along the sword's blade.
 public class PlayerCombat : MonoBehaviour
 {
     [Header("Weapon")]
@@ -15,7 +15,18 @@ public class PlayerCombat : MonoBehaviour
     public Transform bladeEnd;
     [Min(0f)] public float damage = 15f;
     [Tooltip("How close to the blade's centre line a target must be to get hit.")]
-    [Min(0.01f)] public float hitRadius = 0.2f;
+    [Min(0.01f)] public float hitRadius = 0.3f;
+
+    [Header("Attack Assist")]
+    [Tooltip("When an enemy is in front and just out of reach, the attack steps toward it by up to this far. 0 turns the assist off.")]
+    [Min(0f)] public float lungeDistance = 0.8f;
+    [Tooltip("Only an enemy whose body is within this distance pulls the attack, so swings at far-off enemies still miss.")]
+    [Min(0f)] public float lungeRange = 2f;
+    [Tooltip("Only an enemy within this many degrees of straight ahead pulls the attack.")]
+    [Range(0f, 180f)] public float lungeAngle = 60f;
+    [Tooltip("The step stops this far from the enemy's body.")]
+    [Min(0f)] public float lungeStopDistance = 0.4f;
+    [Min(0f)] public float lungeSpeed = 4f;
 
     [Header("Swing")]
     [Tooltip("Plays the swing without an animation clip. Leave empty to use the Animator instead.")]
@@ -24,6 +35,14 @@ public class PlayerCombat : MonoBehaviour
     public string attackTrigger = "Attack";
     [Tooltip("Seconds after which an animated attack counts as finished even if its FinishAttack event never fired, for example because the clip was interrupted.")]
     [Min(0.1f)] public float attackTimeout = 2.5f;
+
+    [Header("Movement While Attacking")]
+    [Tooltip("Running speed during an attack, as a fraction of normal. Attacking commits the player.")]
+    [Range(0f, 1f)] public float attackMoveMultiplier = 0.25f;
+    [Tooltip("Stand still while the blade can hit, so the blows feel planted.")]
+    public bool rootDuringStrikes = true;
+    [Tooltip("No jumping until the attack finishes.")]
+    public bool lockJumpWhileAttacking = true;
 
     // A fast swing moves far between frames, so the check sweeps from last
     // frame's blade position to this one.
@@ -40,6 +59,10 @@ public class PlayerCombat : MonoBehaviour
     private HitstopManager.ImpactKind impactThisSwing;
     private CursorLockController cursorLock;
     private PlayerFoodPickup food;
+    private PlayerMovement movement;
+    private CharacterController controller;
+    private Collider lungeTarget;
+    private float lungeLeft;
     private Animator animator;
     private PlayerHealth health;
     private bool attacking;
@@ -54,6 +77,8 @@ public class PlayerCombat : MonoBehaviour
         cursorLock = GetComponent<CursorLockController>();
         health = GetComponent<PlayerHealth>();
         food = GetComponent<PlayerFoodPickup>();
+        movement = GetComponent<PlayerMovement>();
+        controller = GetComponent<CharacterController>();
     }
 
     // Read by enemies: an attacking player makes noise and is busy.
@@ -66,8 +91,60 @@ public class PlayerCombat : MonoBehaviour
             FinishAttack();
         if (!attacking && AttackPressed() && (health == null || !health.IsDead))
             StartAttack(defaultAttackIsHeavy ? HitstopManager.ImpactKind.Heavy : HitstopManager.ImpactKind.Normal);
+        if (attacking)
+            Lunge(Time.deltaTime);
         if (hitWindowOpen)
             CheckBladeHits();
+    }
+
+    // The nearest living enemy in front whose body is within lungeRange.
+    Collider FindLungeTarget()
+    {
+        if (lungeDistance <= 0f)
+            return null;
+        Vector3 centre = transform.position;
+        int count = Physics.OverlapSphereNonAlloc(centre, lungeRange + 3f, touched, Physics.AllLayers, QueryTriggerInteraction.Collide);
+        Collider best = null;
+        float bestGap = float.MaxValue;
+        for (int i = 0; i < count; i++)
+        {
+            Collider c = touched[i];
+            // ClosestPoint works on these shapes, and enemies' hurtboxes are one of them.
+            if (!(c is BoxCollider || c is SphereCollider || c is CapsuleCollider))
+                continue;
+            BossHealth target = c.GetComponentInParent<BossHealth>();
+            if (target == null || target.IsDead)
+                continue;
+            Vector3 to = c.ClosestPoint(centre) - centre;
+            to.y = 0f;
+            float gap = to.magnitude;
+            if (gap > lungeRange || gap >= bestGap)
+                continue;
+            if (gap > 0.01f && Vector3.Angle(transform.forward, to) > lungeAngle)
+                continue;
+            best = c;
+            bestGap = gap;
+        }
+        return best;
+    }
+
+    // Steps toward the target, a little each frame, until close enough or out of budget.
+    void Lunge(float deltaTime)
+    {
+        if (lungeTarget == null || lungeLeft <= 0f || controller == null || !controller.enabled)
+            return;
+        Vector3 centre = transform.position;
+        Vector3 to = lungeTarget.ClosestPoint(centre) - centre;
+        to.y = 0f;
+        float gap = to.magnitude - lungeStopDistance;
+        if (gap <= 0f)
+        {
+            lungeLeft = 0f;
+            return;
+        }
+        float step = Mathf.Min(lungeSpeed * deltaTime, lungeLeft, gap);
+        controller.Move(to.normalized * step);
+        lungeLeft -= step;
     }
 
     bool AttackPressed()
@@ -105,6 +182,12 @@ public class PlayerCombat : MonoBehaviour
             animator.SetTrigger(attackTrigger);
         else
             attacking = false;
+        if (attacking)
+        {
+            RestrictMovement(attackMoveMultiplier);
+            lungeTarget = FindLungeTarget();
+            lungeLeft = lungeDistance;
+        }
     }
 
     // These three are called by the placeholder, or by Animation Events on a real clip.
@@ -112,17 +195,40 @@ public class PlayerCombat : MonoBehaviour
     {
         hitWindowOpen = true;
         RecordBlade();
+        // The enemy may have moved since the swing began: look again, sharing
+        // what's left of the step so the reach stays capped.
+        if (lungeTarget == null)
+            lungeTarget = FindLungeTarget();
+        if (rootDuringStrikes)
+            RestrictMovement(0f);
     }
 
     public void CloseHitWindow()
     {
         hitWindowOpen = false;
+        if (attacking)
+            RestrictMovement(attackMoveMultiplier);
     }
 
     public void FinishAttack()
     {
         hitWindowOpen = false;
         attacking = false;
+        lungeTarget = null;
+        lungeLeft = 0f;
+        if (movement != null)
+        {
+            movement.SpeedMultiplier = 1f;
+            movement.JumpLocked = false;
+        }
+    }
+
+    void RestrictMovement(float speed)
+    {
+        if (movement == null)
+            return;
+        movement.SpeedMultiplier = speed;
+        movement.JumpLocked = lockJumpWhileAttacking;
     }
 
     void CheckBladeHits()

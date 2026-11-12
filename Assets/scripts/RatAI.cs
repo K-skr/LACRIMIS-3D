@@ -70,6 +70,8 @@ public class RatAI : MonoBehaviour
     [Tooltip("Distance it keeps from the player while waiting for an opening.")]
     [Min(0f)] public float stalkDistance = 7f;
     [Min(0f)] public float stalkSpeed = 2.8f;
+    [Tooltip("Speed when it has fallen behind while stalking. A little faster than the player runs, so they can't just leave it behind.")]
+    [Min(0f)] public float catchUpSpeed = 5.5f;
     [Tooltip("The player is looking at it when it's within this many degrees of where the camera faces.")]
     [Range(0f, 180f)] public float exposedAngle = 40f;
     [Tooltip("Beyond this distance it doesn't mind being looked at.")]
@@ -95,8 +97,10 @@ public class RatAI : MonoBehaviour
     [Min(0f)] public float busyPlayerBonus = 0.2f;
     [Tooltip("Per other rat closing in on the player, up to three.")]
     [Min(0f)] public float packBonus = 0.1f;
-    [Tooltip("Added per second of stalking, up to 0.3, so it doesn't wait forever.")]
-    [Min(0f)] public float impatiencePerSecond = 0.04f;
+    [Tooltip("Added per second of stalking, up to maxImpatience, so it doesn't wait forever.")]
+    [Min(0f)] public float impatiencePerSecond = 0.08f;
+    [Tooltip("The most impatience can add. At or above the attack threshold, a rat attacks on impatience alone.")]
+    [Min(0f)] public float maxImpatience = 0.45f;
     [Tooltip("Lost when the player is looking straight at it.")]
     [Min(0f)] public float seenPenalty = 0.3f;
     [Tooltip("Lost at zero health, scaled by how hurt it is.")]
@@ -566,6 +570,9 @@ public class RatAI : MonoBehaviour
             nextRepath = Time.time + 0.3f;
             MoveTo(StalkPoint());
         }
+        // Creep when in position, sprint when the player is getting away.
+        float behind = agent.isOnNavMesh && !agent.pathPending ? agent.remainingDistance : 0f;
+        agent.speed = Mathf.Lerp(stalkSpeed, catchUpSpeed, Mathf.InverseLerp(2f, 8f, behind));
         if (Arrived())
             FacePlayer(360f);
 
@@ -723,7 +730,7 @@ public class RatAI : MonoBehaviour
             score += packBonus * Mathf.Min(pack, 3);
             reasons.Add($"{pack} other rat{(pack == 1 ? " is" : "s are")} closing in");
         }
-        float impatience = Mathf.Min(0.3f, stalkTime * impatiencePerSecond);
+        float impatience = Mathf.Min(maxImpatience, stalkTime * impatiencePerSecond);
         score += impatience;
         // Being watched only matters if the player can do something about it.
         bool eating = playerFood != null && playerFood.IsEating;

@@ -22,6 +22,10 @@ public class PlayerMovement : MonoBehaviour
     public float PlanarSpeed { get; private set; }
     // Set while the player is busy with something that roots them, such as eating.
     public bool MovementLocked { get; set; }
+    // Scales running speed, for example while attacking. 1 is normal, 0 roots the player.
+    public float SpeedMultiplier { get; set; } = 1f;
+    // Blocks new jumps, for example until an attack finishes.
+    public bool JumpLocked { get; set; }
     private CursorLockController cursorLock;
 
     [Header("Gravity")]
@@ -138,7 +142,7 @@ public class PlayerMovement : MonoBehaviour
         bool dead = health != null && health.IsDead;
         bool acceptInput = !dead && !MovementLocked && Application.isFocused &&
             (cursorLock == null || cursorLock.GameplayInputAllowed);
-        bool jumpPressed = acceptInput && Keyboard.current.spaceKey.wasPressedThisFrame;
+        bool jumpPressed = acceptInput && !JumpLocked && Keyboard.current.spaceKey.wasPressedThisFrame;
         bool jumpHeld = !dead && Keyboard.current.spaceKey.isPressed;
         if (jumpPressed)
             jumpBufferTimeRemaining = Mathf.Max(0f, jumpBufferTime);
@@ -189,7 +193,7 @@ public class PlayerMovement : MonoBehaviour
         Vector3 move = forward * input.y + right * input.x;
 
         // Landing recovery slows the player rather than freezing them.
-        float speedScale = recoveringFromLanding ? landingMoveMultiplier : 1f;
+        float speedScale = (recoveringFromLanding ? landingMoveMultiplier : 1f) * Mathf.Max(0f, SpeedMultiplier);
         Vector3 targetVelocity = move * moveSpeed * speedScale;
         float rate = move.sqrMagnitude > 0f ? acceleration : deceleration;
         if (!wasGroundedAfterMove)
@@ -221,7 +225,7 @@ public class PlayerMovement : MonoBehaviour
         // replenish a jump, so the ray cannot launch a buffered jump above the floor.
         bool hasJumpRequest = jumpPressed || jumpBufferTimeRemaining > 0f || bufferedJumpReady;
         bool canJump = jumpAvailable && (wasGroundedAfterMove || coyoteTimeRemaining > 0f);
-        bool jumpedThisFrame = hasJumpRequest && canJump && !recoveringFromLanding;
+        bool jumpedThisFrame = hasJumpRequest && canJump && !recoveringFromLanding && !JumpLocked;
         if (jumpedThisFrame)
         {
             verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);

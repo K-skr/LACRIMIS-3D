@@ -10,7 +10,7 @@ public class PlayerFoodPickup : MonoBehaviour
     [Tooltip("How close food must be to eat it, measured from the player's centre.")]
     [Min(0f)] public float pickupRange = 1.6f;
     [Tooltip("Seconds it takes to eat. 0 eats instantly.")]
-    [Min(0f)] public float eatDuration = 1.5f;
+    [Min(0f)] public float eatDuration = 1.2f;
     [Tooltip("Shown while food is in reach, such as a \"Press E to eat\" label. Optional.")]
     public GameObject prompt;
 

@@ -10,7 +10,7 @@ public class ForestHazard : MonoBehaviour
     [Tooltip("The forest's area. Leave empty to drain everywhere in the scene.")]
     public Collider area;
     [Tooltip("Health lost per second inside the forest.")]
-    [Min(0f)] public float drainPerSecond = 1f;
+    [Min(0f)] public float drainPerSecond = 1.5f;
     [Tooltip("Seconds after the scene starts before the drain begins.")]
     [Min(0f)] public float graceSeconds = 5f;
     [Tooltip("The drain stops at this much health, so the forest alone can't kill. 0 lets it kill.")]

@@ -136,7 +136,7 @@ MonoBehaviour:
   roamSpeed: 1.3
   roamPause: {x: 1, y: 3}
   viewAngle: 160
-  viewRange: 14
+  viewRange: 18
   timeToDetect: 0.6
   sightBlockers:
     serializedVersion: 2
@@ -148,37 +148,39 @@ MonoBehaviour:
   eatingNoise: 7
   investigateTime: 3
   investigateSpeed: 2.2
-  memorySeconds: 10
-  packCallRadius: 20
+  memorySeconds: 15
+  packCallRadius: 25
   detectedPause: 0.6
   touchRange: 1.5
-  stalkDistance: 7
+  stalkDistance: 6
   stalkSpeed: 2.8
+  catchUpSpeed: 5.5
   exposedAngle: 40
   exposedRange: 12
   hideSpeed: 5.5
   coverSearchRadius: 9
-  hideHoldTime: 1.2
-  attackThreshold: 0.6
-  attackDecisionRange: 9
+  hideHoldTime: 0.8
+  attackThreshold: 0.45
+  attackDecisionRange: 10
   eatingBonus: 0.7
   backTurnedBonus: 0.35
   weakPlayerBonus: 0.3
   busyPlayerBonus: 0.2
   packBonus: 0.1
-  impatiencePerSecond: 0.04
+  impatiencePerSecond: 0.08
+  maxImpatience: 0.45
   seenPenalty: 0.3
   hurtPenalty: 0.4
-  maxAttackers: 2
-  attackCooldown: 4
+  maxAttackers: 3
+  attackCooldown: 2.5
   attackWindup: 0.35
   dashSpeed: 7.5
   biteRange: 0.9
   biteDamage: 6
   attackTimeout: 2.5
-  fleeDistance: 12
+  fleeDistance: 8
   fleeSpeed: 6.5
-  giveUpHealthFraction: 0.5
+  giveUpHealthFraction: 0.3
   corpseSeconds: 6
   alertColor: {r: 1, g: 0.45, b: 0.2, a: 1}
   attackColor: {r: 1, g: 0.1, b: 0.1, a: 1}

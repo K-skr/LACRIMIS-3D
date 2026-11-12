@@ -30445,7 +30445,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ForestHazard
   player: {fileID: 2143556037641352704}
   area: {fileID: 0}
-  drainPerSecond: 1
+  drainPerSecond: 1.5
   graceSeconds: 5
   minimumHealth: 0
 --- !u!1 &1220158470 stripped
@@ -32862,7 +32862,7 @@ MonoBehaviour:
   m_OverrideTileSize: 0
   m_TileSize: 256
   m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.45000002
+  m_VoxelSize: 0.06666667
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 23800000, guid: 8febcf4bf5b962048b032a82fbda2fd3, type: 2}
   m_BuildHeightMesh: 0
@@ -38505,10 +38505,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RatSpawner
   ratPrefab: {fileID: 7062450926001936727, guid: fa01da89603fefa4fad8b2f6589f8461, type: 3}
-  count: 8
+  count: 16
   areaSize: {x: 72, y: 10, z: 112}
+  route:
+  - {fileID: 2095948122}
+  - {fileID: 1020202728}
+  - {fileID: 885796340}
+  nearRouteShare: 0.7
+  routeWidth: 10
   minDistanceFromPlayer: 15
-  minDistanceBetweenRats: 6
+  minDistanceBetweenRats: 5
   attemptsPerRat: 30
 --- !u!1 &1540528773
 GameObject:
