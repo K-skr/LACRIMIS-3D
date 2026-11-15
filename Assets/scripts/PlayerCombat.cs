@@ -162,8 +162,9 @@ public class PlayerCombat : MonoBehaviour
     bool AttackPressed()
     {
         if (!Application.isFocused || (cursorLock != null && !cursorLock.GameplayInputAllowed)) return false;
-        // Both hands are full while eating.
+        // Both hands are full while eating, and a dodge has to finish first.
         if (food != null && food.IsEating) return false;
+        if (movement != null && movement.IsDodging) return false;
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             return true;
         return Gamepad.current != null && Gamepad.current.buttonWest.wasPressedThisFrame;

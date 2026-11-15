@@ -12,6 +12,11 @@ public class PlayerHealth : MonoBehaviour
     // Amount of damage taken
     public event Action<float> Damaged;
     public event Action Died;
+    // A hit that arrived during invulnerability, such as a dodge. The amount it would have done.
+    public event Action<float> DamageAvoided;
+
+    private float invulnerableUntil;
+    public bool IsInvulnerable => Time.time < invulnerableUntil;
 
     public float CurrentHealth => currentHealth;
     public float MaxHealth => maxHealth;
@@ -26,6 +31,11 @@ public class PlayerHealth : MonoBehaviour
     {
         if (IsDead || amount <= 0f)
             return;
+        if (IsInvulnerable)
+        {
+            DamageAvoided?.Invoke(amount);
+            return;
+        }
 
         currentHealth = Mathf.Max(0f, currentHealth - amount);
         Damaged?.Invoke(amount);
@@ -33,6 +43,13 @@ public class PlayerHealth : MonoBehaviour
 
         if (IsDead)
             Died?.Invoke();
+    }
+
+    // Hits are ignored for this many seconds, for example at the start of a dodge.
+    // The forest's drain still applies: it isn't a hit.
+    public void GrantInvulnerability(float seconds)
+    {
+        invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + seconds);
     }
 
     // Health worn away by the surroundings, such as the forest. Unlike

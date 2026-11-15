@@ -352,6 +352,13 @@ MonoBehaviour:
   acceleration: 40
   deceleration: 50
   airControl: 0.6
+  dodgeKey: 51
+  dodgeDistance: 2.4
+  dodgeDuration: 0.4
+  dodgeInvulnerability: 0.3
+  dodgeCooldown: 0.5
+  jumpInvulnerability: 0
+  longIdleDelay: 8
   gravity: -25
   fallGravityMultiplier: 1.6
   maxFallSpeed: 30
@@ -408,6 +415,7 @@ MonoBehaviour:
   lungeSpeed: 4
   placeholderSwing: {fileID: 0}
   attackTrigger: Attack
+  comboTrigger: Attack2
   attackTimeout: 2.5
   attackMoveMultiplier: 0.25
   rootDuringStrikes: 1

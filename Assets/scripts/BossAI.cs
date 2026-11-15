@@ -36,6 +36,20 @@ public class BossAI : MonoBehaviour
         [Min(0f)] public float spinDegrees = 0f;
         public Color telegraphColor = Color.yellow;
 
+        [Header("Animation")]
+        [Tooltip("State on the body's Animator that plays this attack. Leave empty for no animation.")]
+        public string animationState;
+        [Tooltip("Seconds into the clip where the attack starts playing.")]
+        [Min(0f)] public float clipStart;
+        [Tooltip("Seconds into the clip where the blow starts and ends. The clip is sped up or slowed down so these line up with the windup and active times above.")]
+        [Min(0f)] public float strikeStart;
+        [Min(0f)] public float strikeEnd;
+        [Tooltip("Seconds into the clip where the recovery has finished.")]
+        [Min(0f)] public float clipEnd;
+        [Tooltip("Hits are checked along this line instead of the sword's, for a blow with something else, such as the free hand. Leave empty to use the sword.")]
+        public Transform hitFrom;
+        public Transform hitTo;
+
         public float Duration => windup + active + recovery;
     }
 
@@ -213,6 +227,13 @@ public class BossAI : MonoBehaviour
     public Color slamColor = new Color(1f, 0.25f, 0.1f);
     [Tooltip("Material for the ring that marks where it will land. Leave empty to use Sprites/Default.")]
     public Material slamIndicatorMaterial;
+    [Tooltip("State on the body's Animator that plays the slam.")]
+    public string slamAnimationState = "Ground Slam";
+    [Tooltip("Seconds into the slam clip where it starts playing, leaves the ground, lands, and has recovered. The clip is stretched to fit the windup, leap and recovery times.")]
+    [Min(0f)] public float slamClipStart = 0.8f;
+    [Min(0f)] public float slamClipTakeoff = 1.85f;
+    [Min(0f)] public float slamClipLanding = 2.65f;
+    [Min(0f)] public float slamClipEnd = 4.6f;
 
     [Header("Ground Slam: Food")]
     [Tooltip("Slams it may use to reach food in one fight.")]
@@ -225,6 +246,19 @@ public class BossAI : MonoBehaviour
     [Header("Body")]
     [Tooltip("Renderers tinted for attack warnings, eating and enrage. Leave empty to tint this object's own renderer.")]
     public Renderer[] tintRenderers;
+
+    [Header("Body Animation")]
+    [Tooltip("Animator on the model that plays the boss's clips. This is separate from the FSM Animator on this object. Leave empty for no animation.")]
+    public Animator bodyAnimator;
+    [Tooltip("State that blends idle and walk by the Speed parameter.")]
+    public string locomotionState = "Locomotion";
+    public string deathState = "Death";
+    [Tooltip("Seconds to blend from one clip to the next.")]
+    [Min(0f)] public float crossFade = 0.15f;
+    [Tooltip("Ground speed the walk clip was made for. Faster movement plays the walk faster, so the feet keep pace.")]
+    [Min(0.01f)] public float walkClipSpeed = 0.4f;
+    [Tooltip("Fastest the walk clip plays. Past this the feet slide rather than the legs blurring.")]
+    [Min(1f)] public float maxWalkRate = 2.5f;
 
     [Header("Sword")]
     [Tooltip("Rotated to animate the swings. The blade points along its local forward.")]
@@ -302,6 +336,9 @@ public class BossAI : MonoBehaviour
     private static readonly int EnrageEndedParam = Animator.StringToHash("EnrageEnded");
     private static readonly int EnrageReadyParam = Animator.StringToHash("EnrageReady");
     private static readonly int DiedParam = Animator.StringToHash("Died");
+    // On the body's Animator.
+    private static readonly int SpeedParam = Animator.StringToHash("Speed");
+    private static readonly int WalkRateParam = Animator.StringToHash("WalkRate");
 
     // Blade samples per frame. Fast swings move far between frames, so the
     // check also sweeps from last frame's blade position to this one.
@@ -344,6 +381,9 @@ public class BossAI : MonoBehaviour
     private LineRenderer slamInnerRing;
     private CameraFeedback cameraFeedback;
     private const int RingSegments = 48;
+    // The line hits are checked along for the current attack: the sword, or the attack's own.
+    private Transform hitFrom;
+    private Transform hitTo;
     private Vector3 lastBladeStart;
     private Vector3 lastBladeEnd;
     private NavMeshPath path;
@@ -443,6 +483,44 @@ public class BossAI : MonoBehaviour
         // States set desiredMove during the Animator update, and it lasts one frame.
         controller.Move((desiredMove + Vector3.up * verticalVelocity) * deltaTime);
         desiredMove = Vector3.zero;
+
+        if (bodyAnimator != null)
+        {
+            Vector3 velocity = controller.velocity;
+            velocity.y = 0f;
+            float speed = velocity.magnitude;
+            // 0 standing, 1 walking. Any real movement walks.
+            bodyAnimator.SetFloat(SpeedParam, Mathf.Clamp01(speed / 0.5f), 0.15f, deltaTime);
+            bodyAnimator.SetFloat(WalkRateParam, Mathf.Clamp(speed / walkClipSpeed, 1f, maxWalkRate));
+        }
+    }
+
+    // ----- Body animation -----
+
+    // Plays a clip on the model, starting this many seconds in, at this speed.
+    void PlayBody(string state, float clipTime, float speed)
+    {
+        if (bodyAnimator == null || string.IsNullOrEmpty(state))
+            return;
+        bodyAnimator.speed = Mathf.Max(0f, speed);
+        bodyAnimator.CrossFadeInFixedTime(state, crossFade, 0, clipTime);
+    }
+
+    // Speed that plays a stretch of clip in the given number of seconds.
+    void SetBodySpeed(float clipSeconds, float realSeconds)
+    {
+        if (bodyAnimator != null && realSeconds > 0.0001f)
+            bodyAnimator.speed = Mathf.Max(0f, clipSeconds / realSeconds);
+    }
+
+    void PlayLocomotion()
+    {
+        if (bodyAnimator == null)
+            return;
+        bodyAnimator.speed = 1f;
+        AnimatorStateInfo info = bodyAnimator.GetCurrentAnimatorStateInfo(0);
+        if (!info.IsName(locomotionState) || bodyAnimator.IsInTransition(0))
+            bodyAnimator.CrossFadeInFixedTime(locomotionState, crossFade * 2f, 0);
     }
 
     void Defeat()
@@ -455,8 +533,16 @@ public class BossAI : MonoBehaviour
         SetColor(baseColor);
         SetPose(restPose);
         controller.enabled = false;
-        // Placeholder for a death animation: the capsule tips over.
-        transform.rotation = Quaternion.Euler(90f, transform.eulerAngles.y, 0f);
+        if (bodyAnimator != null)
+        {
+            bodyAnimator.speed = 1f;
+            bodyAnimator.CrossFadeInFixedTime(deathState, crossFade, 0);
+        }
+        else
+        {
+            // No death animation: tip the body over instead.
+            transform.rotation = Quaternion.Euler(90f, transform.eulerAngles.y, 0f);
+        }
         Debug.Log("Boss: defeated");
     }
 
@@ -470,7 +556,12 @@ public class BossAI : MonoBehaviour
         spinStarted = false;
         spunSoFar = 0f;
         SetColor(baseColor);
+        hitFrom = bladeStart;
+        hitTo = bladeEnd;
         RecordBlade();
+        // Attacks and the slam start their own clips on their first tick.
+        if (!stateName.StartsWith("Attack") && stateName != "Dead")
+            PlayLocomotion();
         Debug.Log($"Boss: {stateName}");
     }
 
@@ -643,7 +734,20 @@ public class BossAI : MonoBehaviour
         {
             animator.SetBool(PlayerOnFlankParam, false);
             flankSeconds = 0f;
+            if (attack.hitFrom != null && attack.hitTo != null)
+            {
+                hitFrom = attack.hitFrom;
+                hitTo = attack.hitTo;
+                RecordBlade();
+            }
+            // The clip is stretched to fit each phase, so the blow lands in the active window.
+            PlayBody(attack.animationState, attack.clipStart, 0f);
+            SetBodySpeed(attack.strikeStart - attack.clipStart, attack.windup / speed);
         }
+        else if (previousTime < attack.windup && stateTime >= attack.windup)
+            SetBodySpeed(attack.strikeEnd - attack.strikeStart, attack.active / speed);
+        else if (previousTime < attack.windup + attack.active && stateTime >= attack.windup + attack.active)
+            SetBodySpeed(attack.clipEnd - attack.strikeEnd, attack.recovery / speed);
 
         if (stateTime < attack.windup)
         {
@@ -1134,6 +1238,8 @@ public class BossAI : MonoBehaviour
             slamLaunched = false;
             slamLanded = false;
             slamLanding = SlamLandingSpot();
+            PlayBody(slamAnimationState, slamClipStart, 0f);
+            SetBodySpeed(slamClipTakeoff - slamClipStart, slamWindup / speed);
         }
 
         if (stateTime < slamWindup)
@@ -1160,6 +1266,7 @@ public class BossAI : MonoBehaviour
             slamLeapDuration = slamLeapTime * stretch / speed;
             slamVelocity = flat / slamLeapDuration;
             verticalVelocity = -gravity * slamLeapDuration * 0.5f;
+            SetBodySpeed(slamClipLanding - slamClipTakeoff, slamLeapDuration);
         }
 
         if (!slamLanded)
@@ -1177,6 +1284,7 @@ public class BossAI : MonoBehaviour
                 return;
             slamLanded = true;
             slamRecoveryStart = stateTime;
+            SetBodySpeed(slamClipEnd - slamClipLanding, slamRecovery / speed);
             SlamImpact();
             return;
         }
@@ -1349,11 +1457,11 @@ public class BossAI : MonoBehaviour
 
     void CheckBladeHit(Attack attack)
     {
-        if (bladeStart == null || bladeEnd == null)
+        if (hitFrom == null || hitTo == null)
             return;
 
-        Vector3 start = bladeStart.position;
-        Vector3 end = bladeEnd.position;
+        Vector3 start = hitFrom.position;
+        Vector3 end = hitTo.position;
         if (!hitLanded)
         {
             for (int s = 1; s <= SweepSteps && !hitLanded; s++)
@@ -1386,10 +1494,10 @@ public class BossAI : MonoBehaviour
 
     void RecordBlade()
     {
-        if (bladeStart == null || bladeEnd == null)
+        if (hitFrom == null || hitTo == null)
             return;
-        lastBladeStart = bladeStart.position;
-        lastBladeEnd = bladeEnd.position;
+        lastBladeStart = hitFrom.position;
+        lastBladeEnd = hitTo.position;
     }
 
     void SetPose(Vector3 euler)

@@ -55675,6 +55675,10 @@ PrefabInstance:
       propertyPath: cameraTransform
       value: 
       objectReference: {fileID: 961739753}
+    - target: {fileID: 330132646197871102, guid: 471ddd83cf40e5943b8c1173ae0c5729, type: 3}
+      propertyPath: jumpInvulnerability
+      value: 0.5
+      objectReference: {fileID: 0}
     - target: {fileID: 601059515565927063, guid: 471ddd83cf40e5943b8c1173ae0c5729, type: 3}
       propertyPath: prompt
       value: 

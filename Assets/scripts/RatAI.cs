@@ -624,9 +624,10 @@ public class RatAI : MonoBehaviour
         MoveTo(player.position);
         if (FlatTo(player.position).magnitude <= biteRange)
         {
+            bool dodged = playerHealth != null && playerHealth.IsInvulnerable;
             if (playerHealth != null)
                 playerHealth.TakeDamage(biteDamage);
-            Debug.Log($"{name}: bit the player for {biteDamage}");
+            Debug.Log(dodged ? $"{name}: the player dodged its bite" : $"{name}: bit the player for {biteDamage}");
             FinishAttack();
         }
         else if (stateTime >= attackWindup + attackTimeout || PlayerIsDead)
