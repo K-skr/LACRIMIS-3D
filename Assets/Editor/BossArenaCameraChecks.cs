@@ -101,7 +101,7 @@ public sealed class BossArenaCameraCheckDriver : MonoBehaviour
         player.GetComponent<CursorLockController>().enabled = false;
         var boss = Object.FindFirstObjectByType<BossAI>();
         boss.enabled = false;
-        boss.GetComponent<Animator>().enabled = false;
+        boss.GetComponentInChildren<Animator>().enabled = false;
         float oldOffset = orbit.targetHeightOffset;
         float oldArm = follow.VerticalArmLength;
         float oldRadius = follow.AvoidObstacles.CameraRadius;
@@ -235,7 +235,7 @@ public sealed class BossArenaCameraCheckDriver : MonoBehaviour
         bool received = false, dealt = false, feedbackSeen = false;
         playerHealth.Damaged += _ => received = true;
         boss.GetComponent<BossHealth>().Damaged += _ => dealt = true;
-        boss.GetComponent<Animator>().enabled = true;
+        boss.GetComponentInChildren<Animator>().enabled = true;
         boss.enabled = true;
         player.enabled = true;
         orbit.transform.rotation = Quaternion.Euler(12, 0, 0);

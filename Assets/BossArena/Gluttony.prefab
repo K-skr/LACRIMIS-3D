@@ -135,7 +135,6 @@ GameObject:
   - component: {fileID: 7431832028744912518}
   - component: {fileID: 4996231232675709713}
   - component: {fileID: 4745266627597002328}
-  - component: {fileID: 4801925468931821323}
   m_Layer: 0
   m_Name: Gluttony
   m_TagString: Untagged
@@ -336,7 +335,6 @@ MonoBehaviour:
   slamStrikePose: {x: 75, y: -40, z: 0}
   slamColor: {r: 1, g: 0.25, b: 0.1, a: 1}
   slamIndicatorMaterial: {fileID: 0}
-  slamAnimationState: Ground Slam
   slamClipStart: 0.8
   slamClipTakeoff: 1.85
   slamClipLanding: 2.65
@@ -352,10 +350,6 @@ MonoBehaviour:
   - {fileID: 5269210875748640842}
   - {fileID: 3371867660982384362}
   - {fileID: 8296648305705299142}
-  bodyAnimator: {fileID: 1807248792601972351}
-  locomotionState: Locomotion
-  deathState: Death
-  crossFade: 0.15
   walkClipSpeed: 0.51656866
   maxWalkRate: 2.5
   swordPivot: {fileID: 0}
@@ -373,7 +367,6 @@ MonoBehaviour:
     stepDistance: 0.5
     spinDegrees: 0
     telegraphColor: {r: 1, g: 0.85, b: 0.2, a: 1}
-    animationState: Slash
     clipStart: 0
     strikeStart: 1.68
     strikeEnd: 2
@@ -391,7 +384,6 @@ MonoBehaviour:
     stepDistance: 0.6
     spinDegrees: 0
     telegraphColor: {r: 1, g: 0.4, b: 0.1, a: 1}
-    animationState: Overhead
     clipStart: 0.1
     strikeStart: 1.6
     strikeEnd: 2
@@ -409,7 +401,6 @@ MonoBehaviour:
     stepDistance: 0.5
     spinDegrees: 0
     telegraphColor: {r: 0.6, g: 0.3, b: 1, a: 1}
-    animationState: Claw
     clipStart: 0.2
     strikeStart: 1.68
     strikeEnd: 1.95
@@ -427,7 +418,6 @@ MonoBehaviour:
     stepDistance: 0
     spinDegrees: 360
     telegraphColor: {r: 0.2, g: 0.85, b: 1, a: 1}
-    animationState: Slash
     clipStart: 1.2
     strikeStart: 1.68
     strikeEnd: 2
@@ -458,28 +448,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BossHealth
   maxHealth: 200
   currentHealth: 0
---- !u!95 &4801925468931821323
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6393223746453463084}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: 2d8524e91c9905b43b1274322d60e07d, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &6902352196514453281
 GameObject:
   m_ObjectHideFlags: 0
@@ -639,7 +607,7 @@ Animator:
   m_GameObject: {fileID: 6545457820782559886}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: 1d6870d5c6d8b9e48b8ab96d06f8e7a9, type: 2}
+  m_Controller: {fileID: 9100000, guid: 2d8524e91c9905b43b1274322d60e07d, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0

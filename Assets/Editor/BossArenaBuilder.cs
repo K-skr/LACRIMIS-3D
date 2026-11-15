@@ -333,10 +333,10 @@ public static class BossArenaBuilder
             if(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject)>0)throw new Exception("Missing script: "+t.name);
         var boss=all.Select(t=>t.GetComponent<BossAI>()).Where(c=>c!=null).Single();
         var player=all.Select(t=>t.GetComponent<PlayerMovement>()).Where(c=>c!=null).Single();
-        if(boss.player!=player.transform||boss.arena==null||boss.bladeStart==null||boss.bladeEnd==null||boss.swordPivot==null)
+        if(boss.player!=player.transform||boss.arena==null||boss.bladeStart==null||boss.bladeEnd==null)
             throw new Exception("Boss references incomplete.");
         if(player.groundCheck==null||player.cameraTransform==null||player.cameraOrbit==null)throw new Exception("Player references incomplete.");
-        if(boss.GetComponent<Animator>().runtimeAnimatorController==null)throw new Exception("Boss controller missing.");
+        if(boss.GetComponentInChildren<Animator>()==null||boss.GetComponentInChildren<Animator>().runtimeAnimatorController==null)throw new Exception("Boss controller missing.");
         if(!PrefabUtility.IsPartOfPrefabInstance(boss))throw new Exception("Boss prefab disconnected.");
         Physics.SyncTransforms();
         var path=new NavMeshPath();

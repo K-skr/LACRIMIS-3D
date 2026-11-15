@@ -752,34 +752,34 @@ AnimatorStateMachine:
   m_ChildStates:
   - serializedVersion: 1
     m_State: {fileID: -7289116184933164312}
-    m_Position: {x: 120, y: 430, z: 0}
+    m_Position: {x: 260, y: 0, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -258870751406789647}
-    m_Position: {x: 200, y: 160, z: 0}
+    m_Position: {x: 520, y: -160, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -5551717815719862308}
-    m_Position: {x: 360, y: 360, z: 0}
+    m_Position: {x: 520, y: -270, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 5023913795362902282}
-    m_Position: {x: 260, y: 260, z: 0}
+    m_Position: {x: 780, y: -160, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -1733422265100346803}
-    m_Position: {x: 120, y: 550, z: 0}
+    m_Position: {x: 520, y: 100, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -5622033492853027846}
-    m_Position: {x: 370, y: 550, z: 0}
+    m_Position: {x: 780, y: 100, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 4093960530107335638}
-    m_Position: {x: -140, y: 310, z: 0}
+    m_Position: {x: 0, y: 300, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -3004574431773274812}
-    m_Position: {x: -140, y: 390, z: 0}
+    m_Position: {x: 0, y: 370, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -8658200479779613150}
-    m_Position: {x: -140, y: 470, z: 0}
+    m_Position: {x: 0, y: 440, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -1645087117290792424}
-    m_Position: {x: 120, y: 280, z: 0}
+    m_Position: {x: 260, y: 160, z: 0}
   m_ChildStateMachines: []
   m_AnyStateTransitions:
   - {fileID: 1613798473545007821}
@@ -790,9 +790,9 @@ AnimatorStateMachine:
   m_EntryTransitions: []
   m_StateMachineTransitions: {}
   m_StateMachineBehaviours: []
-  m_AnyStatePosition: {x: 50, y: 20, z: 0}
-  m_EntryPosition: {x: 30, y: 220, z: 0}
-  m_ExitPosition: {x: 550, y: 150, z: 0}
+  m_AnyStatePosition: {x: -260, y: 370, z: 0}
+  m_EntryPosition: {x: 0, y: 0, z: 0}
+  m_ExitPosition: {x: 1040, y: 0, z: 0}
   m_ParentStateMachinePosition: {x: 800, y: 20, z: 0}
   m_DefaultState: {fileID: -7289116184933164312}
 --- !u!1101 &3227379131248051408
