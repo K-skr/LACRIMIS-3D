@@ -797,14 +797,13 @@ public class BossAI : MonoBehaviour
         if (!IsAwake || IsDefeated || PlayerIsDead || Time.time < nextEnrageDecisionTime)
             return;
         nextEnrageDecisionTime = Time.time + enrageDecisionInterval;
-
-        // It won't abandon a meal it's in the middle of, or that it badly needs.
+        // Famine wont stop eating a meal, or if hes very low on health
         if (animator.GetBool(AtFoodParam))
             return;
         if (HasFoodTarget && health != null && health.Fraction < starvingFocusFraction)
             return;
 
-        // Is it worth it? What the enrage would gain against what it would cost.
+        // he weighs if going into enrage is worth it
         enrageValue = EstimateEnrageValue();
         enrageRequired = EstimateEnrageCost();
         if (enrageValue < enrageRequired)
@@ -817,7 +816,7 @@ public class BossAI : MonoBehaviour
             }
             return;
         }
-        // The angrier it is the sooner it snaps, so the moment isn't predictable.
+        
         if (Random.value > angerScore)
             return;
 
@@ -933,7 +932,7 @@ public class BossAI : MonoBehaviour
     // Picks the food worth going for, or null if the player is the better meal.
     FoodItem ChooseFood()
     {
-        // Enraged, it only wants the player.
+        // When enraged it only goes for the player
         if (IsEnraged)
             return null;
 
@@ -963,11 +962,11 @@ public class BossAI : MonoBehaviour
             return null;
         if (playerToFood <= foodThreatRadius)
         {
-            // The player is going for it: grab it if the boss can get there
-            // first, or else attack to stop them. Starving makes it gamble more.
+            // The player is nearby, grab the fruit if Famine can get there first
+            // or else maul the player. if it is starving it will gamble to eat.    
             float bossDistance = FlatTo(bestFood.transform.position).magnitude;
             float bossTime = bossDistance / moveSpeed;
-            // A leap gets it there far faster than walking, if it has one left.
+            // If it has a Leap available it will leap to the fruit
             if (FoodLeapAvailable && bossDistance >= foodSlamMinDistance)
                 bossTime = Mathf.Min(bossTime, slamWindup + slamLeapTime *
                     Mathf.Sqrt(Mathf.Max(1f, bossDistance / Mathf.Max(slamMaxRange, 0.1f))));
@@ -981,8 +980,9 @@ public class BossAI : MonoBehaviour
         return preyScore > bestScore ? null : bestFood;
     }
 
-    // Fighting the player can't heal it and food can, so below hungryHealthFraction
-    // food grows more tempting, up to (1 + starvingFoodBonus) times at the starvation floor.
+    // Famine can only heal himself if he beats the player, hitting the player wont heal him.
+    // only eating the fruit can heal him. so below hungryHealthFraction, Famine stops trying to fight
+    // the player and goes for the fruit
     float FoodAppetite()
     {
         if (health == null)
@@ -990,8 +990,8 @@ public class BossAI : MonoBehaviour
         return 1f + starvingFoodBonus * Mathf.InverseLerp(hungryHealthFraction, starvationFloor, health.Fraction);
     }
 
-    // Tastier is better and further is worse. The hungrier the boss, the more
-    // distance counts, so low health favours whichever meal is easiest to reach.
+    // Here we score the meals. I have made the player as a meal choice as well.
+    // I score each meal based on the equation below.
     static float MealScore(float deliciousness, float distance, float caution)
     {
         return deliciousness / (1f + distance * caution);
