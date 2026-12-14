@@ -1,0 +1,310 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{parskip}
+\usepackage[round,authoryear]{natbib}
+
+\hypersetup{colorlinks=true, linkcolor=black, citecolor=black, urlcolor=blue}
+\graphicspath{{figures/}}
+
+% ---- Fill these in ----
+\newcommand{\studentid}{STUDENT-ID}
+\newcommand{\wordcount}{2,119} % body text only, Introduction to Conclusion; captions and references excluded
+
+\title{\textbf{LACRIMIS-3D}\\[0.3em]
+\textbf{Decision-Making for a Hunger-Driven Boss and a Stalking Rat Pack}\\[0.4em]
+\large Game AI Individual Report}
+\author{Bilal Ahmed\\ Student ID: \studentid}
+\date{Word count: \wordcount}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+LACRIMIS is a third-person action game built in Unity 6. The player character, Mo, crosses a forest
+inhabited by rats and enters an enclosed court to fight Famine, a sword-wielding boss whose defining
+trait is hunger. My individual contribution was the artificial intelligence for both enemy types:
+the boss and the rats.
+
+The design problem was twofold. A boss in the action genre must be \emph{legible}: the player should be
+able to read what it is about to do and learn to counter it, a quality that FromSoftware's
+\textit{Dark Souls} and \textit{Elden Ring} bosses are widely praised for. A boss that only telegraphs
+and repeats, however, is solved within a few attempts. I wanted Famine to make visible trade-offs: chase
+the player or eat the fruit that heals it; spend health to enrage or conserve it. This places it closer to
+the motivated creatures of \textit{Monster Hunter}, which retreat to feed and sleep, than to a scripted
+attack loop. The rats address a different problem. They are weak individually and threatening only as a
+group, so their AI is about perception and timing rather than raw aggression, a smaller-scale version of
+the stalking behaviour of the xenomorph in \textit{Alien: Isolation} \citep{simpson2014}.
+
+Meeting these goals needed four techniques: finite state machines (FSMs) for high-level behaviour,
+utility scoring for decisions within a state, a perception model (vision cones, line of sight and
+noise), and navigation-mesh pathfinding for movement. The rest of this report justifies each choice
+against the alternatives and evaluates the result.
+
+\section{Analysis}
+
+\subsection{Finite state machines hosted in the Animator}
+
+Both enemies use an FSM as their top-level controller. FSMs remain the most common structure for
+action-game enemies because they are predictable, cheap and easy to debug \citep{millington2019}.
+Behaviour trees \citep{isla2005, champandard2007, colledanchise2018} scale better as behaviours grow, and goal-oriented
+action planning (GOAP) gave \textit{F.E.A.R.}'s soldiers emergent tactics \citep{orkin2006}. Neither
+advantage applied here. Famine has around a dozen behaviours with clear entry and exit conditions, and
+a boss benefits from \emph{authored} rather than emergent behaviour, because the player has to learn it.
+A planner that finds unexpected solutions works against legibility.
+
+The less conventional decision was where the FSM lives. Rather than a hand-written \texttt{switch}
+statement, the states and transitions are authored in Unity's Animator Controller, and each state carries a
+small \texttt{StateMachineBehaviour} script that calls into the AI. Figures~\ref{fig:boss-base}
+and~\ref{fig:rat} show these graphs. The Animator gave me three things. First, a visual editor that
+shows the live state during play, which made debugging dramatically faster. Second, decisions and
+animations share one structure: entering \textit{Attack Overhead} both runs the attack logic and plays the
+clip, so they cannot drift out of sync. Third, Animator layers allow parallel state machines. The boss's
+\textit{Mood} layer (Figure~\ref{fig:boss-mood}) runs Calm, Enraged and Enrage Cooldown alongside the
+combat layer, which avoids the state explosion that a flat FSM would suffer if every combat state needed
+an enraged twin. This is the hierarchical, concurrent extension of plain FSMs that \citet{millington2019} describes
+as the remedy for exactly this problem.
+
+The FSM decides \emph{what kind} of thing to do. It does not decide \emph{which} attack or \emph{whether}
+it is worth enraging. Encoding those as transition conditions would have produced an unreadable graph,
+so those choices are delegated to utility functions. This hybrid pattern, an FSM for structure and
+utility for choice, is common in commercial games \citep{mark2009, millington2019}.
+
+\subsection{Utility-based decisions}
+
+Utility AI scores each option against the current situation and picks the best one
+\citep{graham2013, mark2009}. I used it in four places.
+
+\textbf{Food versus player.} Famine loses health continuously while awake (starvation, with a floor so
+it cannot starve to death), and only fruit heals it. Each candidate meal is scored as
+\textit{deliciousness}~/~(1~+~\textit{distance}~$\times$~\textit{caution}). The player is the tastier
+meal but receives a distance penalty because prey runs away. Two health-dependent terms then change the
+priorities. As health drops, caution rises, so the boss prefers whatever is nearest, and food's appetite
+multiplier grows up to ninefold. A healthy boss therefore hunts the player and a starving one goes for
+fruit. If the player is near the fruit, the boss estimates who would arrive first and either races for it
+or attacks to stop them. Hysteresis is added through a stickiness bonus on the current target, which
+prevents oscillation between two near-equal options, a known weakness of naive utility systems
+\citep{mark2009}.
+
+\textbf{Attack selection.} Within range, the boss scores three frontal attacks against features of the
+player's movement: strafing speed (estimated from smoothed velocity), whether they are standing still,
+how close they are, their health, and whether the boss was just hit. A fast slash suits a strafing
+player, a slow overhead punishes one who stands still, and a rising swing answers a player hugging its
+legs. Two adjustments make the choice less predictable while keeping it readable. A repeat penalty on the
+last two attacks prevents spam. An exponentially decaying memory of each attack's hit/miss record means
+attacks the player keeps dodging fall out of favour. This gives the impression of learning without any
+offline training, and the decay keeps it responsive to a player who changes tactics.
+
+\textbf{Enrage.} Enraging makes Famine faster but costs health. Three ``anger'' metrics (time without
+landing a hit, recent damage taken, and the player being nearly dead) are combined with a noisy-OR,
+$1-\prod(1-w_i m_i)$, so any single strong reason can trigger rage while several moderate ones add up. The
+boss only enrages when this value, discounted by the time it would waste walking to the player, exceeds a
+cost that grows as its health shrinks. A random roll weighted by anger then decides the exact moment.
+The decision is therefore a cost--benefit judgement rather than a fixed health threshold, the usual
+``phase two at 50\%'' convention, while its timing is not predictable to the frame.
+
+\textbf{Rat openings.} Each rat scores how good an opening the player is giving: eating, back turned,
+low health, mid-swing, and other rats closing in. It subtracts penalties when the player is watching it,
+when it is hurt, or when the player is sprinting. Impatience grows while it stalks, so it cannot wait
+forever.
+
+\subsection{Perception}
+
+Both enemies perceive the world rather than reading the player's position directly. This is the
+difference between an enemy that \emph{knows} and one that \emph{notices}, and it is what allows stealth
+and positioning to matter \citep{walsh2015}. Famine has a 310$^\circ$ field of view with a blind spot
+behind it and a raycast line-of-sight check, so the player can open the fight from behind.
+
+The rats have a more graded model inspired by the detection meters of stealth games \citep{walsh2015}.
+Awareness accumulates while the player is visible, faster at close range, and a partial value triggers
+\textit{Investigate} before full detection. Hearing is modelled as noise radii: footsteps scale with
+speed, and landings, attacks and eating are louder. A rat that spots the player alerts nearby rats, and a
+shared counter limits simultaneous attackers to two. This ``attack token'' technique keeps a group
+threatening without overwhelming the player, popularised by \textit{Doom}~(2016).
+
+\subsection{Navigation}
+
+Movement uses Unity's navigation mesh with A* path queries \citep{hart1968, snook2000}. Navigation meshes are
+the industry standard for 3D characters because they represent walkable space compactly and produce
+natural paths \citep{millington2019}. The boss requests a path every 0.25\,s rather than every frame and
+steers toward the next corner itself, keeping control of its turning speed, which matters for combat
+balance (see Section~\ref{sec:reflection}). The rats use \texttt{NavMeshAgent} directly. Their cover
+search queries nearby trees and rocks and moves to the side facing away from the player.
+
+\section{Reflection}
+\label{sec:reflection}
+
+\subsection{Results against the intended behaviour}
+
+The hunger mechanic achieved its main aim: the boss's priorities visibly shift during a fight. At high
+health it pressures the player. Below roughly 60\% it starts breaking off to eat, which gives the player
+a choice between punishing the exposed eating animation and denying the fruit. Every decision logs its
+reason to the Unity console (for example, ``chose Overhead because the player is standing still''). This
+was invaluable for tuning and confirmed that decisions followed the intended rules rather than appearing
+correct by chance. The rats produced convincing stalking: they circle at a distance, duck behind cover
+when the camera turns toward them, and strike when the player commits to eating or swinging.
+
+My evaluation was, however, mostly informal. I relied on my own play, console logs and automated
+play-mode smoke checks in the editor. I did not conduct structured playtesting with other players,
+so claims about legibility and fairness are my own judgement rather than measured outcomes. This is the
+main weakness of the project's evaluation.
+
+\subsection{Problems encountered}
+
+Several problems came from the choice of the Animator as an FSM host. During a transition blend, Unity
+updates \emph{both} states, so two behaviours could act in the same frame, and an attack could be
+requested repeatedly while the target state was still blending in. I solved this by having only the state
+being blended \emph{into} tick, and by adding a pending-attack flag. This is a real cost of the approach:
+an engine feature built for animation does not guarantee the exclusivity an FSM assumes. As Figure~\ref{fig:boss-base}
+shows, the boss's base layer is also becoming dense with transitions. This is the scalability problem
+that behaviour trees were designed to solve.
+
+Playtesting exposed an exploit. Players could circle the boss faster than it turned and attack its
+flank indefinitely. Rather than simply raising the turn speed, which would have made the boss feel
+unfair, I added a \textit{Reposition} state that turns quickly and backs off a step, plus a spinning sweep
+used when the player stays on a flank for too long. Flank time accumulates rather than resetting, so
+stepping briefly in and out cannot game it. Similarly, rats were initially easy to outrun. Their
+utility now penalises attacking a sprinting player, and they catch up slightly faster than the player
+runs, so running past them is no longer free.
+
+Two technical edge cases needed attention. A fast swing can move the blade further in one frame than the
+player is wide, so hit detection samples both along the blade and between the previous and current blade
+positions. A low frame rate could also skip a whole attack's active window, so the code completes the
+swing check whenever it detects the window was jumped. Extreme player behaviour is handled explicitly. A
+teleport or respawn is ignored when estimating velocity. A player who only runs will still eventually be
+leapt at, because the slam's minimum gap between uses is waived after twice its cooldown. Starvation and
+enrage costs cannot kill the boss below a floor.
+
+\subsection{Limitations and alternatives}
+
+The utility weights were tuned by hand, and the latest commit notes the rats still need tuning. With
+around fifty interacting parameters, manual tuning is slow and unlikely to be optimal. Explicit response curves
+\citep{mark2009} would make each consideration's shape
+explicit and easier to adjust than linear sums. The parameters could also be tuned automatically through
+simulated fights scored on fight length and hit ratios, a form of search-based design
+\citep{yannakakis2018}.
+
+The attack memory is a limited form of adaptation. A natural extension is dynamic difficulty adjustment
+\citep{hunicke2005}: adjusting telegraph length or aggression from the player's recent performance. This
+must be handled carefully in a boss fight, where hidden rubber-banding can undermine the sense of mastery
+that the genre rewards. Deliberately imperfect play \citep{liden2003} is another lever. The rat
+pack could also benefit from influence maps for choosing cover and flanking angles, rather than each rat
+choosing a random stalking angle.
+
+If the boss were extended further, I would move its combat layer to a behaviour tree, or a hierarchical FSM
+with sub-state machines, and keep the utility scoring as leaf-level selectors. The Animator would then be
+used only for animation, which avoids the blending issues above.
+
+\section{Conclusion}
+
+This report has argued that a hybrid architecture suits a legible but non-trivial boss: FSMs for the
+authored structure players learn, utility scoring for the decisions inside that structure, and a
+perception model so that the player's positioning matters. Famine's hunger system turns health into a
+resource the AI must manage, which produces readable shifts in behaviour. The rats show that the same
+architecture, given graded perception and group coordination through attack tokens, produces a very
+different enemy.
+
+Critically, my strongest work was on the decision models and the debugging tooling: every choice
+explains itself in the console, which made iterative tuning possible. My weakest area was evaluation.
+Without structured playtesting I cannot fully demonstrate that the intended legibility was achieved,
+and I extended the Animator-hosted FSM beyond the point where it remained simple. With more time I would
+prioritise player testing and a cleaner separation between decision logic and animation.
+
+\section*{State Machine Figures}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{boss_base.png}
+  \caption{Famine (boss), Base Layer: Idle wakes to Aware, which branches to food seeking, the four
+  frontal and flank attacks, the ground slam, and Reposition. Any State leads to Dead.}
+  \label{fig:boss-base}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{boss_mood.png}
+  \caption{Famine (boss), Mood Layer: a concurrent machine (Calm, Enraged, Enrage Cooldown) running
+  alongside combat.}
+  \label{fig:boss-mood}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{rat_base.png}
+  \caption{Rat: Roam, Investigate, Detected, Stalk, Hide, Attack and Flee, with Any State leading to Dead.}
+  \label{fig:rat}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{player_base.png}
+  \caption{Mo (player) animation state machine, included for completeness. It drives player
+  animation and is not part of the enemy AI.}
+  \label{fig:player}
+\end{figure}
+
+\renewcommand{\refname}{References}
+\begin{thebibliography}{99}
+
+\bibitem[Champandard(2007)]{champandard2007}
+Champandard, A.J. (2007) \textit{Understanding Behavior Trees}. AiGameDev.com.
+
+\bibitem[Colledanchise and {\"O}gren(2018)]{colledanchise2018}
+Colledanchise, M. and {\"O}gren, P. (2018) \textit{Behavior Trees in Robotics and AI: An Introduction}.
+Boca Raton: CRC Press.
+
+\bibitem[Graham(2013)]{graham2013}
+Graham, D. (2013) `An Introduction to Utility Theory', in Rabin, S. (ed.) \textit{Game AI Pro: Collected
+Wisdom of Game AI Professionals}. Boca Raton: CRC Press.
+
+\bibitem[Hart et~al.(1968)]{hart1968}
+Hart, P.E., Nilsson, N.J. and Raphael, B. (1968) `A Formal Basis for the Heuristic Determination of
+Minimum Cost Paths', \textit{IEEE Transactions on Systems Science and Cybernetics}, 4(2), pp.~100--107.
+
+\bibitem[Hunicke(2005)]{hunicke2005}
+Hunicke, R. (2005) `The Case for Dynamic Difficulty Adjustment in Games', \textit{Proceedings of the 2005
+ACM SIGCHI International Conference on Advances in Computer Entertainment Technology}, pp.~429--433.
+
+\bibitem[Isla(2005)]{isla2005}
+Isla, D. (2005) `Handling Complexity in the Halo 2 AI', \textit{Game Developers Conference}, San Francisco.
+
+\bibitem[Lid{\'e}n(2003)]{liden2003}
+Lid{\'e}n, L. (2003) `Artificial Stupidity: The Art of Intentional Mistakes', in Rabin, S. (ed.)
+\textit{AI Game Programming Wisdom 2}. Hingham: Charles River Media, pp.~41--48.
+
+\bibitem[Mark(2009)]{mark2009}
+Mark, D. (2009) \textit{Behavioral Mathematics for Game AI}. Boston: Course Technology.
+
+\bibitem[Millington(2019)]{millington2019}
+Millington, I. (2019) \textit{AI for Games}. 3rd edn. Boca Raton: CRC Press.
+
+\bibitem[Orkin(2006)]{orkin2006}
+Orkin, J. (2006) `Three States and a Plan: The A.I. of F.E.A.R.', \textit{Game Developers Conference},
+San Jose.
+
+\bibitem[Simpson(2014)]{simpson2014}
+Simpson, T. (2014) `The Perfect Organism: The AI of Alien: Isolation', \textit{Game Developer}
+(Gamasutra), October.
+
+\bibitem[Snook(2000)]{snook2000}
+Snook, G. (2000) `Simplified 3D Movement and Pathfinding Using Navigation Meshes', in DeLoura, M. (ed.)
+\textit{Game Programming Gems}. Hingham: Charles River Media, pp.~288--304.
+
+\bibitem[Walsh(2015)]{walsh2015}
+Walsh, M. (2015) `Modeling Perception and Awareness in Tom Clancy's Splinter Cell Blacklist', in Rabin,
+S. (ed.) \textit{Game AI Pro 2}. Boca Raton: CRC Press.
+
+\bibitem[Yannakakis and Togelius(2018)]{yannakakis2018}
+Yannakakis, G.N. and Togelius, J. (2018) \textit{Artificial Intelligence and Games}. Cham: Springer.
+
+\end{thebibliography}
+
+\end{document}

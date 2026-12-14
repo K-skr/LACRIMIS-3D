@@ -2,14 +2,16 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
-// The boss's body and senses. The FSM itself lives in Boss.controller: its
+// The boss's body and senses. The FSM itself lives in Famine.controller (Assets/Famine): its
 // states and transitions decide what happens, and the behaviours on each state
 // (Assets/scripts/BossStates) call the actions here and set the Animator
 // parameters that the transitions read. Open the Animator window with the Boss
 // selected to see it. There is no transition back to Idle, so waking is final.
 // A second layer, Mood, runs alongside combat and decides when to enrage.
+//
+// Famine.controller sits on the model's Animator (a child of this object), so
+// the same states that decide what the boss does also play its clips.
 [RequireComponent(typeof(CharacterController))]
-[RequireComponent(typeof(Animator))]
 public class BossAI : MonoBehaviour
 {
     public enum AttackType { Slash, Overhead, Rising, Sweep }
@@ -35,6 +37,18 @@ public class BossAI : MonoBehaviour
         [Tooltip("Degrees the whole body spins during the swing, so the blade covers every side. 0 for a normal swing.")]
         [Min(0f)] public float spinDegrees = 0f;
         public Color telegraphColor = Color.yellow;
+
+        [Header("Animation")]
+        [Tooltip("Seconds into the attack state's clip where the attack starts playing.")]
+        [Min(0f)] public float clipStart;
+        [Tooltip("Seconds into the clip where the blow starts and ends. The clip is sped up or slowed down so these line up with the windup and active times above.")]
+        [Min(0f)] public float strikeStart;
+        [Min(0f)] public float strikeEnd;
+        [Tooltip("Seconds into the clip where the recovery has finished.")]
+        [Min(0f)] public float clipEnd;
+        [Tooltip("Hits are checked along this line instead of the sword's, for a blow with something else, such as the free hand. Leave empty to use the sword.")]
+        public Transform hitFrom;
+        public Transform hitTo;
 
         public float Duration => windup + active + recovery;
     }
@@ -213,6 +227,11 @@ public class BossAI : MonoBehaviour
     public Color slamColor = new Color(1f, 0.25f, 0.1f);
     [Tooltip("Material for the ring that marks where it will land. Leave empty to use Sprites/Default.")]
     public Material slamIndicatorMaterial;
+    [Tooltip("Seconds into the slam clip where it starts playing, leaves the ground, lands, and has recovered. The clip is stretched to fit the windup, leap and recovery times.")]
+    [Min(0f)] public float slamClipStart = 0.8f;
+    [Min(0f)] public float slamClipTakeoff = 1.85f;
+    [Min(0f)] public float slamClipLanding = 2.65f;
+    [Min(0f)] public float slamClipEnd = 4.6f;
 
     [Header("Ground Slam: Food")]
     [Tooltip("Slams it may use to reach food in one fight.")]
@@ -225,6 +244,12 @@ public class BossAI : MonoBehaviour
     [Header("Body")]
     [Tooltip("Renderers tinted for attack warnings, eating and enrage. Leave empty to tint this object's own renderer.")]
     public Renderer[] tintRenderers;
+
+    [Header("Walking")]
+    [Tooltip("Ground speed the walk clip was made for. Faster movement plays the walk faster, so the feet keep pace.")]
+    [Min(0.01f)] public float walkClipSpeed = 0.4f;
+    [Tooltip("Fastest the walk clip plays. Past this the feet slide rather than the legs blurring.")]
+    [Min(1f)] public float maxWalkRate = 2.5f;
 
     [Header("Sword")]
     [Tooltip("Rotated to animate the swings. The blade points along its local forward.")]
@@ -287,7 +312,7 @@ public class BossAI : MonoBehaviour
     public bool PlayerIsDead => playerHealth != null && playerHealth.IsDead;
     public bool HasFoodTarget => targetFood != null && targetFood.isActiveAndEnabled;
 
-    // Animator parameters read by the transitions in Boss.controller.
+    // Animator parameters read by the transitions in Famine.controller.
     private static readonly int PlayerInArenaParam = Animator.StringToHash("PlayerInArena");
     private static readonly int WantsFoodParam = Animator.StringToHash("WantsFood");
     private static readonly int AtFoodParam = Animator.StringToHash("AtFood");
@@ -302,6 +327,11 @@ public class BossAI : MonoBehaviour
     private static readonly int EnrageEndedParam = Animator.StringToHash("EnrageEnded");
     private static readonly int EnrageReadyParam = Animator.StringToHash("EnrageReady");
     private static readonly int DiedParam = Animator.StringToHash("Died");
+    // Drive the clips: walking pace, and how fast and from where attack clips play.
+    private static readonly int SpeedParam = Animator.StringToHash("Speed");
+    private static readonly int WalkRateParam = Animator.StringToHash("WalkRate");
+    private static readonly int ClipSpeedParam = Animator.StringToHash("ClipSpeed");
+    private static readonly int ClipOffsetParam = Animator.StringToHash("ClipOffset");
 
     // Blade samples per frame. Fast swings move far between frames, so the
     // check also sweeps from last frame's blade position to this one.
@@ -319,6 +349,10 @@ public class BossAI : MonoBehaviour
     private bool hitLanded;
     private float verticalVelocity;
     private int lastAttack = -1;
+    // An attack has been asked for and its state hasn't started yet. States keep
+    // ticking while the Animator blends into them, so without this the boss
+    // would ask again every frame of the blend.
+    private bool attackPending;
     private int secondLastAttack = -1;
     private int currentAttack = -1;
     // Per attack, from -1 (keeps getting dodged) to 1 (keeps landing). Fades over time.
@@ -344,6 +378,9 @@ public class BossAI : MonoBehaviour
     private LineRenderer slamInnerRing;
     private CameraFeedback cameraFeedback;
     private const int RingSegments = 48;
+    // The line hits are checked along for the current attack: the sword, or the attack's own.
+    private Transform hitFrom;
+    private Transform hitTo;
     private Vector3 lastBladeStart;
     private Vector3 lastBladeEnd;
     private NavMeshPath path;
@@ -368,7 +405,8 @@ public class BossAI : MonoBehaviour
     void Awake()
     {
         controller = GetComponent<CharacterController>();
-        animator = GetComponent<Animator>();
+        // On the model, so its clips can reach the bones.
+        animator = GetComponentInChildren<Animator>();
         health = GetComponent<BossHealth>();
         if (health != null)
             health.Damaged += OnDamaged;
@@ -443,6 +481,34 @@ public class BossAI : MonoBehaviour
         // States set desiredMove during the Animator update, and it lasts one frame.
         controller.Move((desiredMove + Vector3.up * verticalVelocity) * deltaTime);
         desiredMove = Vector3.zero;
+
+        Vector3 velocity = controller.velocity;
+        velocity.y = 0f;
+        float speed = velocity.magnitude;
+        // 0 standing, 1 walking. Any real movement walks.
+        animator.SetFloat(SpeedParam, Mathf.Clamp01(speed / 0.5f), 0.15f, deltaTime);
+        animator.SetFloat(WalkRateParam, Mathf.Clamp(speed / walkClipSpeed, 1f, maxWalkRate));
+    }
+
+    // ----- Clips -----
+
+    // Attack and slam states play their clip from ClipOffset (normalized) at
+    // ClipSpeed. Called on a state's first tick: it starts this many seconds in.
+    void StartClipAt(float clipSeconds)
+    {
+        AnimatorClipInfo[] clips = animator.IsInTransition(0)
+            ? animator.GetNextAnimatorClipInfo(0)
+            : animator.GetCurrentAnimatorClipInfo(0);
+        float length = clips.Length > 0 && clips[0].clip != null ? clips[0].clip.length : 0f;
+        animator.SetFloat(ClipOffsetParam, length > 0f ? clipSeconds / length : 0f);
+    }
+
+    // Plays a stretch of clip in the given number of seconds, so the clip's
+    // phases line up with the attack's.
+    void SetClipSpeed(float clipSeconds, float realSeconds)
+    {
+        if (realSeconds > 0.0001f)
+            animator.SetFloat(ClipSpeedParam, Mathf.Max(0f, clipSeconds / realSeconds));
     }
 
     void Defeat()
@@ -455,8 +521,7 @@ public class BossAI : MonoBehaviour
         SetColor(baseColor);
         SetPose(restPose);
         controller.enabled = false;
-        // Placeholder for a death animation: the capsule tips over.
-        transform.rotation = Quaternion.Euler(90f, transform.eulerAngles.y, 0f);
+        // The Dead state plays the death clip.
         Debug.Log("Boss: defeated");
     }
 
@@ -470,7 +535,10 @@ public class BossAI : MonoBehaviour
         spinStarted = false;
         spunSoFar = 0f;
         SetColor(baseColor);
+        hitFrom = bladeStart;
+        hitTo = bladeEnd;
         RecordBlade();
+        attackPending = false;
         Debug.Log($"Boss: {stateName}");
     }
 
@@ -643,7 +711,20 @@ public class BossAI : MonoBehaviour
         {
             animator.SetBool(PlayerOnFlankParam, false);
             flankSeconds = 0f;
+            if (attack.hitFrom != null && attack.hitTo != null)
+            {
+                hitFrom = attack.hitFrom;
+                hitTo = attack.hitTo;
+                RecordBlade();
+            }
+            // The clip is stretched to fit each phase, so the blow lands in the active window.
+            StartClipAt(attack.clipStart);
+            SetClipSpeed(attack.strikeStart - attack.clipStart, attack.windup / speed);
         }
+        else if (previousTime < attack.windup && stateTime >= attack.windup)
+            SetClipSpeed(attack.strikeEnd - attack.strikeStart, attack.active / speed);
+        else if (previousTime < attack.windup + attack.active && stateTime >= attack.windup + attack.active)
+            SetClipSpeed(attack.clipEnd - attack.strikeEnd, attack.recovery / speed);
 
         if (stateTime < attack.windup)
         {
@@ -709,21 +790,20 @@ public class BossAI : MonoBehaviour
         spunSoFar = target;
     }
 
-    // Called on a timer by the Calm state of the Mood layer in Boss.controller.
+    // Called on a timer by the Calm state of the Mood layer in Famine.controller.
     public void ConsiderEnrage()
     {
         UpdateAngerMetrics();
         if (!IsAwake || IsDefeated || PlayerIsDead || Time.time < nextEnrageDecisionTime)
             return;
         nextEnrageDecisionTime = Time.time + enrageDecisionInterval;
-
-        // It won't abandon a meal it's in the middle of, or that it badly needs.
+        // Famine wont stop eating a meal, or if hes very low on health
         if (animator.GetBool(AtFoodParam))
             return;
         if (HasFoodTarget && health != null && health.Fraction < starvingFocusFraction)
             return;
 
-        // Is it worth it? What the enrage would gain against what it would cost.
+        // he weighs if going into enrage is worth it
         enrageValue = EstimateEnrageValue();
         enrageRequired = EstimateEnrageCost();
         if (enrageValue < enrageRequired)
@@ -736,7 +816,7 @@ public class BossAI : MonoBehaviour
             }
             return;
         }
-        // The angrier it is the sooner it snaps, so the moment isn't predictable.
+        
         if (Random.value > angerScore)
             return;
 
@@ -852,7 +932,7 @@ public class BossAI : MonoBehaviour
     // Picks the food worth going for, or null if the player is the better meal.
     FoodItem ChooseFood()
     {
-        // Enraged, it only wants the player.
+        // When enraged it only goes for the player
         if (IsEnraged)
             return null;
 
@@ -882,11 +962,11 @@ public class BossAI : MonoBehaviour
             return null;
         if (playerToFood <= foodThreatRadius)
         {
-            // The player is going for it: grab it if the boss can get there
-            // first, or else attack to stop them. Starving makes it gamble more.
+            // The player is nearby, grab the fruit if Famine can get there first
+            // or else maul the player. if it is starving it will gamble to eat.    
             float bossDistance = FlatTo(bestFood.transform.position).magnitude;
             float bossTime = bossDistance / moveSpeed;
-            // A leap gets it there far faster than walking, if it has one left.
+            // If it has a Leap available it will leap to the fruit
             if (FoodLeapAvailable && bossDistance >= foodSlamMinDistance)
                 bossTime = Mathf.Min(bossTime, slamWindup + slamLeapTime *
                     Mathf.Sqrt(Mathf.Max(1f, bossDistance / Mathf.Max(slamMaxRange, 0.1f))));
@@ -900,8 +980,9 @@ public class BossAI : MonoBehaviour
         return preyScore > bestScore ? null : bestFood;
     }
 
-    // Fighting the player can't heal it and food can, so below hungryHealthFraction
-    // food grows more tempting, up to (1 + starvingFoodBonus) times at the starvation floor.
+    // Famine can only heal himself if he beats the player, hitting the player wont heal him.
+    // only eating the fruit can heal him. so below hungryHealthFraction, Famine stops trying to fight
+    // the player and goes for the fruit
     float FoodAppetite()
     {
         if (health == null)
@@ -909,8 +990,8 @@ public class BossAI : MonoBehaviour
         return 1f + starvingFoodBonus * Mathf.InverseLerp(hungryHealthFraction, starvationFloor, health.Fraction);
     }
 
-    // Tastier is better and further is worse. The hungrier the boss, the more
-    // distance counts, so low health favours whichever meal is easiest to reach.
+    // Here we score the meals. I have made the player as a meal choice as well.
+    // I score each meal based on the equation below.
     static float MealScore(float deliciousness, float distance, float caution)
     {
         return deliciousness / (1f + distance * caution);
@@ -994,6 +1075,9 @@ public class BossAI : MonoBehaviour
 
     void BeginAttack(int index, string reason)
     {
+        if (attackPending)
+            return;
+        attackPending = true;
         if (index != SlamAttackIndex)
             attacksSinceSlam++;
         secondLastAttack = lastAttack;
@@ -1134,6 +1218,8 @@ public class BossAI : MonoBehaviour
             slamLaunched = false;
             slamLanded = false;
             slamLanding = SlamLandingSpot();
+            StartClipAt(slamClipStart);
+            SetClipSpeed(slamClipTakeoff - slamClipStart, slamWindup / speed);
         }
 
         if (stateTime < slamWindup)
@@ -1160,6 +1246,7 @@ public class BossAI : MonoBehaviour
             slamLeapDuration = slamLeapTime * stretch / speed;
             slamVelocity = flat / slamLeapDuration;
             verticalVelocity = -gravity * slamLeapDuration * 0.5f;
+            SetClipSpeed(slamClipLanding - slamClipTakeoff, slamLeapDuration);
         }
 
         if (!slamLanded)
@@ -1177,6 +1264,7 @@ public class BossAI : MonoBehaviour
                 return;
             slamLanded = true;
             slamRecoveryStart = stateTime;
+            SetClipSpeed(slamClipEnd - slamClipLanding, slamRecovery / speed);
             SlamImpact();
             return;
         }
@@ -1349,11 +1437,11 @@ public class BossAI : MonoBehaviour
 
     void CheckBladeHit(Attack attack)
     {
-        if (bladeStart == null || bladeEnd == null)
+        if (hitFrom == null || hitTo == null)
             return;
 
-        Vector3 start = bladeStart.position;
-        Vector3 end = bladeEnd.position;
+        Vector3 start = hitFrom.position;
+        Vector3 end = hitTo.position;
         if (!hitLanded)
         {
             for (int s = 1; s <= SweepSteps && !hitLanded; s++)
@@ -1386,10 +1474,10 @@ public class BossAI : MonoBehaviour
 
     void RecordBlade()
     {
-        if (bladeStart == null || bladeEnd == null)
+        if (hitFrom == null || hitTo == null)
             return;
-        lastBladeStart = bladeStart.position;
-        lastBladeEnd = bladeEnd.position;
+        lastBladeStart = hitFrom.position;
+        lastBladeEnd = hitTo.position;
     }
 
     void SetPose(Vector3 euler)

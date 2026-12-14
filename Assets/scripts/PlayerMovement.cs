@@ -20,7 +20,37 @@ public class PlayerMovement : MonoBehaviour
     private Vector3 horizontalVelocity;
     public event System.Action<float> Landed;
     public float PlanarSpeed { get; private set; }
+    // Set while the player is busy with something that roots them, such as eating.
+    public bool MovementLocked { get; set; }
+    // Scales running speed, for example while attacking. 1 is normal, 0 roots the player.
+    public float SpeedMultiplier { get; set; } = 1f;
+    // Blocks new jumps, for example until an attack finishes.
+    public bool JumpLocked { get; set; }
+    public bool IsDodging => dodgeTimeLeft > 0f;
     private CursorLockController cursorLock;
+
+    [Header("Dodge")]
+    [Tooltip("Key that dodges. On a gamepad it's the east button.")]
+    public Key dodgeKey = Key.LeftShift;
+    [Tooltip("Distance covered by a dodge. Sideways input dodges to that side; anything else steps back.")]
+    [Min(0f)] public float dodgeDistance = 2.4f;
+    [Min(0.05f)] public float dodgeDuration = 0.4f;
+    [Tooltip("Seconds from the start of a dodge during which hits do nothing.")]
+    [Min(0f)] public float dodgeInvulnerability = 0.3f;
+    [Tooltip("Seconds after a dodge ends before the next can start.")]
+    [Min(0f)] public float dodgeCooldown = 0.5f;
+    [Tooltip("Seconds from the start of a jump during which hits do nothing. 0 for none. The forest turns this on so a jump works as a dodge.")]
+    [Min(0f)] public float jumpInvulnerability = 0f;
+
+    [Header("Idle")]
+    [Tooltip("Seconds standing still before the long idle fidget plays. 0 turns it off.")]
+    [Min(0f)] public float longIdleDelay = 8f;
+
+    private Vector3 dodgeVelocity;
+    private float dodgeTimeLeft;
+    private float nextDodgeTime;
+    private float idleTime;
+    private PlayerCombat combat;
 
     [Header("Gravity")]
     public float gravity = -25f;
@@ -85,6 +115,7 @@ public class PlayerMovement : MonoBehaviour
         cursorLock = GetComponent<CursorLockController>();
         animator = GetComponentInChildren<Animator>();
         health = GetComponent<PlayerHealth>();
+        combat = GetComponent<PlayerCombat>();
 
         // FIX: Prevent null reference if Main Camera is missing
         if (cameraTransform == null && Camera.main != null)
@@ -109,6 +140,8 @@ public class PlayerMovement : MonoBehaviour
         hadMovementInput = false;
         horizontalVelocity = Vector3.zero;
         PlanarSpeed = 0f;
+        dodgeTimeLeft = 0f;
+        idleTime = 0f;
     }
 
     void Update()
@@ -134,9 +167,9 @@ public class PlayerMovement : MonoBehaviour
 
         // A dead player ignores input but keeps gravity, so it never hangs in the air.
         bool dead = health != null && health.IsDead;
-        bool acceptInput = !dead && Application.isFocused &&
+        bool acceptInput = !dead && !MovementLocked && Application.isFocused &&
             (cursorLock == null || cursorLock.GameplayInputAllowed);
-        bool jumpPressed = acceptInput && Keyboard.current.spaceKey.wasPressedThisFrame;
+        bool jumpPressed = acceptInput && !JumpLocked && Keyboard.current.spaceKey.wasPressedThisFrame;
         bool jumpHeld = !dead && Keyboard.current.spaceKey.isPressed;
         if (jumpPressed)
             jumpBufferTimeRemaining = Mathf.Max(0f, jumpBufferTime);
@@ -186,13 +219,27 @@ public class PlayerMovement : MonoBehaviour
 
         Vector3 move = forward * input.y + right * input.x;
 
+        // Dodge: grounded, not mid-attack, and not too soon after the last one.
+        bool dodgePressed = acceptInput && (Keyboard.current[dodgeKey].wasPressedThisFrame ||
+            (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame));
+        if (dodgePressed && !IsDodging && Time.time >= nextDodgeTime && wasGroundedAfterMove &&
+            (combat == null || !combat.IsAttacking))
+            StartDodge(input, right);
+
         // Landing recovery slows the player rather than freezing them.
-        float speedScale = recoveringFromLanding ? landingMoveMultiplier : 1f;
+        float speedScale = (recoveringFromLanding ? landingMoveMultiplier : 1f) * Mathf.Max(0f, SpeedMultiplier);
         Vector3 targetVelocity = move * moveSpeed * speedScale;
         float rate = move.sqrMagnitude > 0f ? acceleration : deceleration;
         if (!wasGroundedAfterMove)
             rate *= airControl;
         horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, rate * deltaTime);
+        if (IsDodging)
+        {
+            // Fast out, easing off, covering dodgeDistance in total.
+            float progress = 1f - dodgeTimeLeft / dodgeDuration;
+            horizontalVelocity = dodgeVelocity * Mathf.Lerp(1.4f, 0.6f, progress);
+            dodgeTimeLeft -= deltaTime;
+        }
 
         // Capture before the anticipatory ground ray can replace falling speed
         // with the -2 ground-stick velocity. Keep it until actual Move contact.
@@ -219,10 +266,12 @@ public class PlayerMovement : MonoBehaviour
         // replenish a jump, so the ray cannot launch a buffered jump above the floor.
         bool hasJumpRequest = jumpPressed || jumpBufferTimeRemaining > 0f || bufferedJumpReady;
         bool canJump = jumpAvailable && (wasGroundedAfterMove || coyoteTimeRemaining > 0f);
-        bool jumpedThisFrame = hasJumpRequest && canJump && !recoveringFromLanding;
+        bool jumpedThisFrame = hasJumpRequest && canJump && !recoveringFromLanding && !JumpLocked && !IsDodging;
         if (jumpedThisFrame)
         {
             verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            if (jumpInvulnerability > 0f && health != null)
+                health.GrantInvulnerability(jumpInvulnerability);
             jumpAvailable = false;
             coyoteTimeRemaining = 0f;
             jumpBufferTimeRemaining = 0f;
@@ -322,7 +371,46 @@ public class PlayerMovement : MonoBehaviour
             animator.SetFloat("Speed", PlanarSpeed / Mathf.Max(moveSpeed, 0.01f), 0.1f, deltaTime);
             animator.SetBool("Grounded", groundedAfterMove);
             animator.SetFloat("VerticalVelocity", verticalVelocity);
+
+            // Standing still for a while: play the long idle fidget, then wait again.
+            bool resting = groundedAfterMove && move.sqrMagnitude < 0.01f && !IsDodging && !MovementLocked &&
+                (combat == null || !combat.IsAttacking);
+            idleTime = resting ? idleTime + deltaTime : 0f;
+            if (longIdleDelay > 0f && idleTime >= longIdleDelay)
+            {
+                idleTime = 0f;
+                animator.SetTrigger("LongIdle");
+            }
         }
+    }
+
+    // Sideways input dodges to that side. Anything else steps back, away from
+    // where the player is facing.
+    void StartDodge(Vector2 input, Vector3 right)
+    {
+        Vector3 direction;
+        string trigger;
+        if (Mathf.Abs(input.x) > 0.3f && Mathf.Abs(input.x) >= Mathf.Abs(input.y))
+        {
+            direction = input.x > 0f ? right : -right;
+            trigger = input.x > 0f ? "EvadeRight" : "EvadeLeft";
+        }
+        else
+        {
+            direction = -transform.forward;
+            trigger = "Evade";
+        }
+        direction.y = 0f;
+        dodgeVelocity = direction.normalized * (dodgeDistance / dodgeDuration);
+        dodgeTimeLeft = dodgeDuration;
+        nextDodgeTime = Time.time + dodgeDuration + dodgeCooldown;
+        jumpBufferTimeRemaining = 0f;
+        bufferedJumpReady = false;
+        idleTime = 0f;
+        if (health != null)
+            health.GrantInvulnerability(dodgeInvulnerability);
+        if (animator != null)
+            animator.SetTrigger(trigger);
     }
 
     // FIX: Moved outside Update so Unity calls it correctly

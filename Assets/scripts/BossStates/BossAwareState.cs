@@ -1,4 +1,4 @@
-// Weighs food against the player, and hunts the player unless food wins.
+// Over here I have implemented
 public class BossAwareState : BossStateBehaviour
 {
     protected override string StateName => "Aware";

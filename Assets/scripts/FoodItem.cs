@@ -32,6 +32,22 @@ public class FoodItem : MonoBehaviour
             Invoke(nameof(Consume), lifetime);
     }
 
+    // Taken in hand: hidden and out of everyone else's reach until eaten or dropped.
+    public void PickUp()
+    {
+        CancelInvoke(nameof(Consume));
+        gameObject.SetActive(false);
+    }
+
+    // Back on the ground, for example when the player is hit while eating.
+    public void Drop(Vector3 position)
+    {
+        transform.position = position;
+        gameObject.SetActive(true);
+        if (lifetime > 0f)
+            Invoke(nameof(Consume), lifetime);
+    }
+
     public void Consume()
     {
         // Disable first: Destroy only takes effect at the end of the frame, and
